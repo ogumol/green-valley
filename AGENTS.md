@@ -1,0 +1,1 @@
+Use pnpm, TypeScript strict mode and numbered PostgreSQL migrations. Run pnpm check before merging. Changes to permissions require database regression tests. Never commit a real student roster or service credential. Demo data must be explicitly hypothetical.

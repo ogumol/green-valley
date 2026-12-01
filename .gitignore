@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+.env*
+!.env.example
+*.csv
+!examples/students.csv
+private/
+supabase/.temp/
+supabase/.branches/
+.DS_Store

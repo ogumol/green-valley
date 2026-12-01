@@ -1,0 +1,3 @@
+email,company_id,role,display_name
+fictional.member@example.invalid,C2,company_member,Example Member
+fictional.admin@example.invalid,B2,company_admin,Example Admin
