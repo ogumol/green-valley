@@ -1,0 +1,28 @@
+project_id = "green-valley"
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+[db]
+port = 54322
+major_version = 17
+[auth]
+site_url = "http://127.0.0.1:4173/green-valley/"
+additional_redirect_urls = ["http://127.0.0.1:4173/green-valley/"]
+enable_signup = false
+[auth.email]
+enable_signup = false
+enable_confirmations = true
+max_frequency = "1m"
+otp_expiry = 900
+[auth.email.template.magic_link]
+subject = "Sign in to Green Valley"
+content_path = "./supabase/templates/magic-link.html"
+[auth.email.template.confirmation]
+subject = "Sign in to Green Valley"
+content_path = "./supabase/templates/magic-link.html"
+[inbucket]
+enabled = true
+port = 54324
+[functions.students]
+verify_jwt = false
