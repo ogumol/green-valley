@@ -16,7 +16,7 @@ Deno.serve(async req=>{
  if(!Array.isArray(rows)||!rows.length||rows.length>300)return reply({error:'Invalid batch'},400);
  const {data:companies,error:readError}=await caller.from('companies').select('id');
  if(readError)return reply({error:'Directory unavailable'},503);
- const allowed=new Set((Deno.env.get('STUDENT_DOMAINS')||'uab.cat,autonoma.cat').toLowerCase().split(',').map(x=>x.trim()));
+ const allowed=new Set((Deno.env.get('STUDENT_DOMAINS')||'uab.cat').toLowerCase().split(',').map(x=>x.trim()));
  const seen=new Set<string>();
  const {data:directory,error:dirError}=await caller.rpc('student_directory');
  if(dirError)return reply({error:'Directory unavailable'},503);
@@ -28,8 +28,10 @@ Deno.serve(async req=>{
  }
  const results=[];
  for(const row of rows){
+ if(!directory.some((entry:{email:string})=>entry.email===row.email)){
+ const permission=await caller.rpc("allow_enrollment",{address:row.email});if(permission.error){results.push("failed");continue;}
  const {error}=await admin.auth.admin.createUser({email:row.email,email_confirm:false});
- if(error&&!['email_exists','user_already_exists'].includes(error.code??'')){results.push('failed');continue;}
+ if(error&&!['email_exists','user_already_exists'].includes(error.code??'')){results.push('failed');continue;}}
  const result=await caller.rpc('manage_student',{address:row.email,company:row.company_id,new_role:row.role,display:row.display_name,enabled:true,replace_existing:replace===true});
  results.push(result.error?'failed':result.data);
  }
