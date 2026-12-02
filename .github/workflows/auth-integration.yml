@@ -1,0 +1,25 @@
+name: Isolated authentication and collaboration
+on:
+  push:
+    branches: ['main', 'test/**']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  auth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --global pnpm@11.25.0
+      - run: pnpm install --frozen-lockfile
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.75.0
+      - name: Start isolated database, Auth, REST, Realtime and mail catcher
+        run: supabase start -x studio,storage-api,imgproxy,logflare,vector,supavisor,postgres-meta,edge-runtime > "$RUNNER_TEMP/green-valley-start.log"
+      - name: Test two companies using captured email and fresh sessions
+        run: node tests/hosted-stack.mjs
