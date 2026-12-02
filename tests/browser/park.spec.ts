@@ -9,7 +9,14 @@ test("read-only map and export on Pages subpath", async ({ page }, info) => {
     fullPage: true,
   });
   await page.getByRole("link", { name: "Explore map", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Park layout", exact: true }),
+  ).toBeVisible();
   await page
+    .locator("section")
+    .filter({
+      has: page.getByRole("heading", { name: "Park layout", exact: true }),
+    })
     .getByRole("button", { name: "Plot 1,1 · Machining" })
     .press("Enter");
   await expect(
@@ -35,7 +42,9 @@ test("mobile directory and company export", async ({ page }, info) => {
   ).toBeVisible();
   await page.screenshot({ path: info.outputPath("mobile-company.png") });
   await page.getByRole("link", { name: "Export company map" }).click();
-  await expect(page.getByRole("combobox", { name: "Company", exact: true })).toHaveValue("C2");
+  await expect(
+    page.getByRole("combobox", { name: "Company", exact: true }),
+  ).toHaveValue("C2");
   const dl = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download SVG" }).click();
   expect((await dl).suggestedFilename()).toContain("C2");
