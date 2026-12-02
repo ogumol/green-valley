@@ -10,8 +10,9 @@ major_version = 17
 site_url = "http://127.0.0.1:4173/green-valley/"
 additional_redirect_urls = ["http://127.0.0.1:4173/green-valley/"]
 enable_signup = false
+# Keep the email provider enabled for pre-enrolled users. Global signup stays disabled.
 [auth.email]
-enable_signup = false
+enable_signup = true
 enable_confirmations = true
 max_frequency = "1m"
 otp_expiry = 900
