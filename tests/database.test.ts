@@ -1,17 +1,141 @@
-import {PGlite} from '@electric-sql/pglite';import {describe,it,expect,beforeAll,afterAll} from 'vitest';import {readdirSync,readFileSync} from 'node:fs';
-const db=new PGlite();const admin='00000000-0000-0000-0000-000000000001',a='00000000-0000-0000-0000-000000000002',b='00000000-0000-0000-0000-000000000003',member='00000000-0000-0000-0000-000000000004';
-const q=(sql:string,args:unknown[]=[])=>db.query(sql,args);async function actor(id:string){await db.exec('reset role');await q("select set_config('request.jwt.claim.sub',$1,false)",[id]);await db.exec('set role authenticated')}
-beforeAll(async()=>{await db.exec("create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key,email text);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;create publication supabase_realtime;");
-for(const f of readdirSync('supabase/migrations').sort())await db.exec(readFileSync('supabase/migrations/'+f,'utf8'));
-for(const [i,id] of [admin,a,b,member].entries()){const email='fictional'+i+'@example.invalid';await q("insert into private.pending_enrollment values($1,now()+interval '1 minute')",[email]);await q('insert into auth.users values($1,$2)',[id,email]);}
-await q("insert into private.members(user_id,company_id,role) values($1,null,'park_admin'),($2,'A1','company_admin'),($3,'C2','company_admin'),($4,'A1','company_member')",[admin,a,b,member]);});afterAll(()=>db.close());
-describe.sequential('PostgreSQL authorization and transaction invariants',()=>{
- it('starts with ten unplaced firms and public parcels, with a private roster',async()=>{await db.exec('set role anon');expect((await q('select id from public.companies where plot_id is null')).rows).toHaveLength(10);expect((await q('select id from public.plots')).rows).toHaveLength(25);await expect(q('select * from private.members')).rejects.toThrow();await expect(q('select * from public.student_directory()')).rejects.toThrow();await expect(q("update public.companies set name='Changed'")).rejects.toThrow();});
- it('requires enrollment and rejects cross-company actions and duplicate occupancy',async()=>{await db.exec('reset role');await expect(q("insert into auth.users values(gen_random_uuid(),'outsider@example.invalid')")).rejects.toThrow();await actor(a);await q("select public.claim_plot('A1',1)");await expect(q("select public.claim_plot('C2',2)")).rejects.toThrow();await actor(b);await expect(q("select public.claim_plot('C2',1)")).rejects.toThrow();});
- it('protects management and revokes an existing session',async()=>{await actor(member);await expect(q("select public.allow_enrollment('x@example.invalid')")).rejects.toThrow();await expect(q('select * from public.student_directory()')).rejects.toThrow();await actor(admin);await q("select public.manage_student('fictional3@example.invalid','A1','company_member','',false,true)");await actor(member);expect((await q('select * from public.my_membership()')).rows).toEqual([]);await expect(q("select public.add_comment('A1',gen_random_uuid(),'Hello')")).rejects.toThrow();});
- it('requires both parties on identical terms and rejects double commitments',async()=>{await actor(a);const p=String((await q("select public.save_post('A1',$1::jsonb) as id",[JSON.stringify({kind:'Offer',title:'Residual heat',resource:'heat',quantity:10,unit:'MWh/year',basis:'measured'})])).rows[0].id);
- const make=async(n:number)=>String((await q("select public.negotiate($1,'C2',$2,'academic terms') as id",[p,n])).rows[0].id);
- const x=await make(7),y=await make(5);await expect(q("select public.approve($1,'C2',1)",[x])).rejects.toThrow();await q("select public.approve($1,'A1',1)",[x]);await actor(b);await q("select public.approve($1,'C2',1)",[x]);expect((await q('select status from public.exchanges where id=$1',[x])).rows[0].status).toBe('Confirmed');
- await q("select public.approve($1,'C2',1)",[y]);await actor(a);await expect(q("select public.approve($1,'A1',1)",[y])).rejects.toThrow('Insufficient availability');
- await q("select public.negotiate($1,'C2',6,'revised',$2,1)",[p,x]);await expect(q("select public.approve($1,'A1',1)",[x])).rejects.toThrow();expect((await q('select supplier_ok,receiver_ok from public.exchanges where id=$1',[x])).rows[0]).toEqual({supplier_ok:false,receiver_ok:false});});
+import { PGlite } from "@electric-sql/pglite";
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { readdirSync, readFileSync } from "node:fs";
+const db = new PGlite();
+const admin = "00000000-0000-0000-0000-000000000001",
+  a = "00000000-0000-0000-0000-000000000002",
+  b = "00000000-0000-0000-0000-000000000003",
+  member = "00000000-0000-0000-0000-000000000004";
+const q = (sql: string, args: unknown[] = []) => db.query(sql, args);
+async function actor(id: string) {
+  await db.exec("reset role");
+  await q("select set_config('request.jwt.claim.sub',$1,false)", [id]);
+  await db.exec("set role authenticated");
+}
+beforeAll(async () => {
+  await db.exec(
+    "create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key,email text);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;create publication supabase_realtime;",
+  );
+  for (const f of readdirSync("supabase/migrations").sort())
+    await db.exec(readFileSync("supabase/migrations/" + f, "utf8"));
+  for (const [i, id] of [admin, a, b, member].entries()) {
+    const email = "fictional" + i + "@example.invalid";
+    await q(
+      "insert into private.pending_enrollment values($1,now()+interval '1 minute')",
+      [email],
+    );
+    await q("insert into auth.users values($1,$2)", [id, email]);
+  }
+  await q(
+    "insert into private.members(user_id,company_id,role) values($1,null,'park_admin'),($2,'A1','company_admin'),($3,'C2','company_admin'),($4,'A1','company_member')",
+    [admin, a, b, member],
+  );
 });
+afterAll(() => db.close());
+describe.sequential(
+  "PostgreSQL authorization and transaction invariants",
+  () => {
+    it("starts with ten unplaced firms and public parcels, with a private roster", async () => {
+      await db.exec("set role anon");
+      expect(
+        (await q("select id from public.companies where plot_id is null")).rows,
+      ).toHaveLength(10);
+      expect((await q("select id from public.plots")).rows).toHaveLength(25);
+      await expect(q("select * from private.members")).rejects.toThrow();
+      await expect(
+        q("select * from public.student_directory()"),
+      ).rejects.toThrow();
+      await expect(
+        q("update public.companies set name='Changed'"),
+      ).rejects.toThrow();
+    });
+    it("requires enrollment and rejects cross-company actions and duplicate occupancy", async () => {
+      await db.exec("reset role");
+      await expect(
+        q(
+          "insert into auth.users values(gen_random_uuid(),'outsider@example.invalid')",
+        ),
+      ).rejects.toThrow();
+      await actor(a);
+      await q("select public.claim_plot('A1',1)");
+      await expect(q("select public.claim_plot('C2',2)")).rejects.toThrow();
+      await actor(b);
+      await expect(q("select public.claim_plot('C2',1)")).rejects.toThrow();
+    });
+    it("protects management and revokes an existing session", async () => {
+      await actor(member);
+      await expect(
+        q("select public.allow_enrollment('x@example.invalid')"),
+      ).rejects.toThrow();
+      await expect(
+        q("select * from public.student_directory()"),
+      ).rejects.toThrow();
+      await actor(admin);
+      await q(
+        "select public.manage_student('fictional3@example.invalid','A1','company_member','',false,true)",
+      );
+      await actor(member);
+      expect((await q("select * from public.my_membership()")).rows).toEqual(
+        [],
+      );
+      await expect(
+        q("select public.add_comment('A1',gen_random_uuid(),'Hello')"),
+      ).rejects.toThrow();
+    });
+    it("requires both parties on identical terms and rejects double commitments", async () => {
+      await actor(a);
+      const p = String(
+        (
+          await q("select public.save_post('A1',$1::jsonb) as id", [
+            JSON.stringify({
+              kind: "Offer",
+              title: "Residual heat",
+              resource: "heat",
+              quantity: 10,
+              unit: "MWh/year",
+              basis: "measured",
+            }),
+          ])
+        ).rows[0].id,
+      );
+      const make = async (n: number) =>
+        String(
+          (
+            await q(
+              "select public.negotiate($1,'C2',$2,'academic terms') as id",
+              [p, n],
+            )
+          ).rows[0].id,
+        );
+      const x = await make(7),
+        y = await make(5);
+      await expect(
+        q("select public.approve($1,'C2',1)", [x]),
+      ).rejects.toThrow();
+      await q("select public.approve($1,'A1',1)", [x]);
+      await actor(b);
+      await q("select public.approve($1,'C2',1)", [x]);
+      expect(
+        (await q("select status from public.exchanges where id=$1", [x]))
+          .rows[0].status,
+      ).toBe("Confirmed");
+      await q("select public.approve($1,'C2',1)", [y]);
+      await actor(a);
+      await expect(q("select public.approve($1,'A1',1)", [y])).rejects.toThrow(
+        "Insufficient availability",
+      );
+      await q("select public.negotiate($1,'C2',6,'revised',$2,1)", [p, x]);
+      await expect(
+        q("select public.approve($1,'A1',1)", [x]),
+      ).rejects.toThrow();
+      expect(
+        (
+          await q(
+            "select supplier_ok,receiver_ok from public.exchanges where id=$1",
+            [x],
+          )
+        ).rows[0],
+      ).toEqual({ supplier_ok: false, receiver_ok: false });
+    });
+  },
+);

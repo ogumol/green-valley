@@ -1,4 +1,10 @@
 # Changelog
+## 0.8.0
+- Added separate shared and sample parks, an English responsive workspace, dark mode and ten company profiles.
+- Added prior enrollment, Magic Links, private administrator CSV imports and current-membership checks.
+- Added a 25-parcel park, orthogonal infrastructure routes, layer controls, capacity checks and versioned approvals.
+- Added resource publications, public company comments, moderation and transactional bilateral agreements.
+- Added full and company-scoped SVG/PNG exports, previews, annual observations and resource commitments.
+- Added isolated PostgreSQL and frontend checks, Playwright desktop/mobile tests and a Pages workflow.
 
-## Development
-Architecture, acceptance gates, and separation of demonstration and shared data defined.
+Version 1.0 is reserved for completion of hosted authentication and multi-user acceptance testing.

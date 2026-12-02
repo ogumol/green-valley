@@ -1,5 +1,101 @@
-import type {State,Kind} from './model';
-const firms=[['A1','Fruit & Vegetables','Fruit and vegetable processing',7],['A2','Brewery','Beer production',4],['A3','Greenhouses','Protected horticulture',9],['A4','Animal Feed','Feed production',11],['B1','Machining','Metal machining',1],['B2','Ceramics','Ceramic manufacturing',17],['B3','Plastics','Polymer processing',20],['C1','Textiles','Textile manufacturing',13],['C2','ITERUM','Water treatment and nutrient recovery',18],['C3','Data Centre','Data processing',24]] as const;
-const flows:[string,string,string,Kind,string][]=[['A1','C2','Organic residues','solid','t/year'],['A2','C2','Process wastewater','wastewater','m³/year'],['C1','C2','Textile wastewater','wastewater','m³/year'],['C2','A3','Reclaimed water','water','m³/year'],['C2','A3','Digestate','solid','t/year'],['A3','C2','Crop residues','solid','t/year'],['C3','A3','Low-grade heat','heat','MWh/year'],['A2','A3','Fermentation CO₂','co2','t/year'],['C2','B2','Biogas','gas','MWh/year'],['B2','C2','Rejected bricks','solid','t/year'],['A1','A4','Fruit by-products','solid','t/year'],['A2','A4','Brewer’s grains','solid','t/year'],['A3','B3','Agricultural plastics','solid','t/year']];
-const terms='Academic example. Technical feasibility and regulatory requirements require review.';
-export const demo:State={companies:firms.map(([id,name,activity,plot_id])=>({id,name,activity,plot_id,description:activity+'.',logo_url:null})),plots:Array.from({length:25},(_,i)=>({id:i+1,row_no:Math.floor(i/5)+1,col_no:i%5+1})),posts:flows.map(([company_id,,resource,,unit],i)=>({id:'p'+i,company_id,kind:'Offer',title:resource,resource,quantity:null,unit,description:i===9?'Experimental filter-media candidate. Performance and safety have not been validated.':terms,spec:{},basis:'unknown',status:'Open',created_at:'',updated_at:''})),comments:[],exchanges:flows.map(([supplier,receiver,resource,,unit],i)=>({id:'e'+i,offer_id:'p'+i,origin_id:'p'+i,supplier,receiver,resource,unit,quantity:null,terms,status:'Proposed',version:1,supplier_ok:false,receiver_ok:false,reserved:false})),routes:flows.map(([supplier,receiver,,kind,unit],i)=>({id:'r'+i,supplier,receiver,kind,unit,capacity:null,status:'Proposed',waypoints:[],notes:terms,technical:{},version:1,supplier_ok:false,receiver_ok:false})),route_links:flows.map((_,i)=>({route_id:'r'+i,exchange_id:'e'+i})),ledger:[],settings:[{plot_metres:null}]};
+import type { State, Kind } from "./model";
+const firms = [
+  ["A1", "Fruit & Vegetables", "Fruit and vegetable processing", 7],
+  ["A2", "Brewery", "Beer production", 4],
+  ["A3", "Greenhouses", "Protected horticulture", 9],
+  ["A4", "Animal Feed", "Feed production", 11],
+  ["B1", "Machining", "Metal machining", 1],
+  ["B2", "Ceramics", "Ceramic manufacturing", 17],
+  ["B3", "Plastics", "Polymer processing", 20],
+  ["C1", "Textiles", "Textile manufacturing", 13],
+  ["C2", "ITERUM", "Water treatment and nutrient recovery", 18],
+  ["C3", "Data Centre", "Data processing", 24],
+] as const;
+const flows: [string, string, string, Kind, string][] = [
+  ["A1", "C2", "Organic residues", "solid", "t/year"],
+  ["A2", "C2", "Process wastewater", "wastewater", "m³/year"],
+  ["C1", "C2", "Textile wastewater", "wastewater", "m³/year"],
+  ["C2", "A3", "Reclaimed water", "water", "m³/year"],
+  ["C2", "A3", "Digestate", "solid", "t/year"],
+  ["A3", "C2", "Crop residues", "solid", "t/year"],
+  ["C3", "A3", "Low-grade heat", "heat", "MWh/year"],
+  ["A2", "A3", "Fermentation CO₂", "co2", "t/year"],
+  ["C2", "B2", "Biogas", "gas", "MWh/year"],
+  ["B2", "C2", "Rejected bricks", "solid", "t/year"],
+  ["A1", "A4", "Fruit by-products", "solid", "t/year"],
+  ["A2", "A4", "Brewer’s grains", "solid", "t/year"],
+  ["A3", "B3", "Agricultural plastics", "solid", "t/year"],
+];
+const terms =
+  "Academic example. Technical feasibility and regulatory requirements require review.";
+export const demo: State = {
+  companies: firms.map(([id, name, activity, plot_id]) => ({
+    id,
+    name,
+    activity,
+    plot_id,
+    description: activity + ".",
+    logo_url: null,
+  })),
+  plots: Array.from({ length: 25 }, (_, i) => ({
+    id: i + 1,
+    row_no: Math.floor(i / 5) + 1,
+    col_no: (i % 5) + 1,
+  })),
+  posts: flows.map(([company_id, , resource, , unit], i) => ({
+    id: "p" + i,
+    company_id,
+    kind: "Offer",
+    title: resource,
+    resource,
+    quantity: null,
+    unit,
+    description:
+      i === 9
+        ? "Experimental filter-media candidate. Performance and safety have not been validated."
+        : terms,
+    spec: {},
+    basis: "unknown",
+    status: "Open",
+    created_at: "",
+    updated_at: "",
+  })),
+  comments: [],
+  exchanges: flows.map(([supplier, receiver, resource, , unit], i) => ({
+    id: "e" + i,
+    offer_id: "p" + i,
+    origin_id: "p" + i,
+    supplier,
+    receiver,
+    resource,
+    unit,
+    quantity: null,
+    terms,
+    status: "Proposed",
+    version: 1,
+    supplier_ok: false,
+    receiver_ok: false,
+    reserved: false,
+  })),
+  routes: flows.map(([supplier, receiver, , kind, unit], i) => ({
+    id: "r" + i,
+    supplier,
+    receiver,
+    kind,
+    unit,
+    capacity: null,
+    status: "Proposed",
+    waypoints: [],
+    notes: terms,
+    technical: {},
+    version: 1,
+    supplier_ok: false,
+    receiver_ok: false,
+  })),
+  route_links: flows.map((_, i) => ({
+    route_id: "r" + i,
+    exchange_id: "e" + i,
+  })),
+  ledger: [],
+  settings: [{ plot_metres: null }],
+};
