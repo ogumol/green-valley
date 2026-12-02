@@ -80,6 +80,9 @@ export function Provider({
     });
     const channel = db
       .channel("park-updates")
+      .on("system", {}, ({ extension, status }) => {
+        if (extension === "postgres_changes" && status === "ok") void refresh();
+      })
       .on(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "revisions" },

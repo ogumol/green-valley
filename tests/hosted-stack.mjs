@@ -152,8 +152,15 @@ let notified;
 const changed = new Promise((resolve) => {
   notified = resolve;
 });
+let subscribed;
+const replicationReady = new Promise((resolve) => {
+  subscribed = resolve;
+});
 const sub = anon
   .channel("test-park-revisions")
+  .on("system", {}, ({ extension, status }) => {
+    if (extension === "postgres_changes" && status === "ok") subscribed();
+  })
   .on(
     "postgres_changes",
     { event: "UPDATE", schema: "public", table: "revisions" },
@@ -169,6 +176,12 @@ await Promise.race([
   ),
   delay(15000).then(() => {
     throw Error("Subscription timed out");
+  }),
+]);
+await Promise.race([
+  replicationReady,
+  delay(45000).then(() => {
+    throw Error("Postgres subscription did not become ready");
   }),
 ]);
 const post = await alice.client.rpc("save_post", {
@@ -267,7 +280,10 @@ sql(
 const beforeCount = (await fetch(mail + "/messages").then((r) => r.json()))
   .total;
 const initial = await invoke([importRow]);
-assert.equal(initial.error, null);
+if (initial.error)
+  throw Error(
+    `Local roster import failed (HTTP ${initial.error.context?.status}): ${await initial.error.context?.text()}`,
+  );
 assert.deepEqual(initial.data.results, ["saved"]);
 const repeated = await invoke([importRow]);
 assert.equal(repeated.error, null);

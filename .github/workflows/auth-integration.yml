@@ -1,8 +1,6 @@
 name: Isolated authentication and collaboration
 on:
-  push:
-    branches: ['main', 'test/**']
-  pull_request:
+  workflow_call:
 permissions:
   contents: read
 jobs:
