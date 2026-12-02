@@ -1,3 +1,4 @@
+import { requestSignIn } from "../src/data/signin.ts";
 // Runs exclusively against the ephemeral local CI stack. All recipients are fictional.
 import { strict as assert } from "node:assert";
 import { execFileSync } from "node:child_process";
@@ -64,10 +65,11 @@ async function provision(email, company) {
   return data.user.id;
 }
 async function tokenFor(email) {
-  const request = await browser().auth.signInWithOtp({
+  const request = await requestSignIn(
+    browser(),
     email,
-    options: { shouldCreateUser: false },
-  });
+    "http://127.0.0.1:4173/green-valley/",
+  );
   assert.equal(request.error, null);
   for (let i = 0; i < 30; i++) {
     const { messages } = await fetch(mail + "/messages").then((r) => r.json());

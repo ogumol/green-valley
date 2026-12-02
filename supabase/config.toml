@@ -16,6 +16,8 @@ enable_signup = true
 enable_confirmations = true
 max_frequency = "1m"
 otp_expiry = 900
+[auth.rate_limit]
+email_sent = 30
 [auth.email.template.magic_link]
 subject = "Sign in to Green Valley"
 content_path = "./supabase/templates/magic-link.html"

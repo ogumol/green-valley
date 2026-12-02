@@ -1,3 +1,4 @@
+import { requestSignIn } from "../data/signin";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { db } from "../data/client";
@@ -80,13 +81,11 @@ export function SignIn() {
           if (!db || sample || retry) return;
           setBusy(true);
           try {
-            await db.auth.signInWithOtp({
-              email: email.trim().toLowerCase(),
-              options: {
-                shouldCreateUser: false,
-                emailRedirectTo: location.origin + import.meta.env.BASE_URL,
-              },
-            });
+            await requestSignIn(
+              db,
+              email.trim().toLowerCase(),
+              location.origin + import.meta.env.BASE_URL,
+            );
           } finally {
             setSent(true);
             setBusy(false);
