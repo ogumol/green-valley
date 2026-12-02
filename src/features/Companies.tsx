@@ -1,3 +1,4 @@
+import { Team } from "./ParkOperations";
 import { Link, useParams } from "react-router-dom";
 import { Factory, MapPin } from "lucide-react";
 import { usePark } from "../data/store";
@@ -120,6 +121,11 @@ export function Companies({ mine = false }: { mine?: boolean }) {
             <CompanyFields company={c.id} />
             <Link to="/map">Select a parcel</Link>
           </details>
+        )}
+      {member &&
+        (member.role === "park_admin" ||
+          (member.company_id === c.id && member.role === "company_admin")) && (
+          <Team company={c.id} />
         )}
     </>
   );

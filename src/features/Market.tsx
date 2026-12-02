@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Search } from "lucide-react";
 import { usePark } from "../data/store";
 import { rpc } from "../data/client";
-import { bases, units, quantity, type Post } from "../data/model";
+import { bases, quantity, type Post } from "../data/model";
 import { Field, SubmitForm, Heading, Tag, Empty, val, num } from "./ui";
 const specifications = [
   "Frequency",
@@ -15,6 +15,8 @@ const specifications = [
   "Legal considerations",
 ];
 function Editor({ post, company }: { post?: Post; company: string }) {
+  const { state } = usePark();
+  const units = state.catalog.filter((c) => c.kind === "Unit").map((c) => c.id);
   return (
     <SubmitForm
       label={post ? "Update publication" : "Publish resource"}
@@ -31,7 +33,9 @@ function Editor({ post, company }: { post?: Post; company: string }) {
             description: val(f, "description"),
             basis: val(f, "basis"),
             status: val(f, "status"),
-            spec: Object.fromEntries(specifications.map((k) => [k, val(f, k)])),
+            spec: Object.fromEntries(
+              [...specifications, "Category"].map((k) => [k, val(f, k)]),
+            ),
           },
         })
       }
@@ -52,6 +56,16 @@ function Editor({ post, company }: { post?: Post; company: string }) {
           </Field>
         ))}
       </div>
+      <Field label="Category">
+        <select name="Category" defaultValue={post?.spec.Category ?? ""}>
+          <option value="">Unclassified</option>
+          {state.catalog
+            .filter((c) => c.kind === "Category")
+            .map((c) => (
+              <option key={c.id}>{c.id}</option>
+            ))}
+        </select>
+      </Field>
       <Field label="Publication title">
         <input
           name="title"

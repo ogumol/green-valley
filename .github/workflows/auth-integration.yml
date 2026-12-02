@@ -20,6 +20,6 @@ jobs:
         with:
           version: 2.75.0
       - name: Start isolated database, Auth, REST, Realtime and mail catcher
-        run: supabase start -x studio,storage-api,imgproxy,logflare,vector,supavisor,postgres-meta,edge-runtime > "$RUNNER_TEMP/green-valley-start.log"
+        run: supabase start -x studio,storage-api,imgproxy,logflare,vector,supavisor,postgres-meta > "$RUNNER_TEMP/green-valley-start.log"
       - name: Test two companies using captured email and fresh sessions
         run: node tests/hosted-stack.mjs

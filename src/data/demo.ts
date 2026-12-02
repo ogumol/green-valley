@@ -96,6 +96,7 @@ export const demo: State = {
     route_id: "r" + i,
     exchange_id: "e" + i,
   })),
+  catalog: [],
   ledger: [],
   settings: [{ plot_metres: null }],
 };

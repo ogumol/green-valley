@@ -91,6 +91,7 @@ export type Flow = {
   period: string;
 };
 export type State = {
+  catalog: { id: string; kind: string; description: string }[];
   companies: Company[];
   plots: Plot[];
   posts: Post[];
@@ -103,6 +104,7 @@ export type State = {
 };
 export type Membership = { role: string; company_id: string | null };
 export const empty: State = {
+  catalog: [],
   companies: [],
   plots: [],
   posts: [],

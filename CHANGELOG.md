@@ -1,4 +1,7 @@
 # Changelog
+## 0.8.1
+- Verified closed-registration first access with two synthetic companies and an isolated email catcher. Added company-scoped team and history, catalog administration, location release and route capacity checks.
+
 ## 0.8.0
 - Added separate shared and sample parks, an English responsive workspace, dark mode and ten company profiles.
 - Added prior enrollment, Magic Links, private administrator CSV imports and current-membership checks.

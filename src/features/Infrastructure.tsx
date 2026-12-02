@@ -192,6 +192,22 @@ export function Infrastructure() {
                 {can && (
                   <>
                     <Editor route={r} />
+                    {member?.role !== "company_member" &&
+                      r.status !== "Cancelled" && (
+                        <SubmitForm
+                          label="Cancel route"
+                          action={() => {
+                            if (!confirm("Cancel this infrastructure route?"))
+                              throw Error("Cancelled");
+                            return rpc("cancel_route", {
+                              route: r.id,
+                              expected: r.version,
+                            });
+                          }}
+                        >
+                          {null}
+                        </SubmitForm>
+                      )}
                     {member?.role !== "company_member" && (
                       <SubmitForm
                         label="Approve route"

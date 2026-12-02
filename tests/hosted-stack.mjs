@@ -147,6 +147,30 @@ assert.equal(
   null,
 );
 assert.equal((await persisted.rpc("my_membership")).data[0].company_id, "A1");
+// A second independent subscription must observe a committed write.
+let notified;
+const changed = new Promise((resolve) => {
+  notified = resolve;
+});
+const sub = anon
+  .channel("test-park-revisions")
+  .on(
+    "postgres_changes",
+    { event: "UPDATE", schema: "public", table: "revisions" },
+    () => notified(),
+  );
+await Promise.race([
+  new Promise((resolve, reject) =>
+    sub.subscribe((state) => {
+      if (state === "SUBSCRIBED") resolve();
+      else if (state === "CHANNEL_ERROR" || state === "TIMED_OUT")
+        reject(Error("Subscription failed"));
+    }),
+  ),
+  delay(15000).then(() => {
+    throw Error("Subscription timed out");
+  }),
+]);
 const post = await alice.client.rpc("save_post", {
   company: "A1",
   payload: {
@@ -159,6 +183,13 @@ const post = await alice.client.rpc("save_post", {
   },
 });
 assert.equal(post.error, null);
+await Promise.race([
+  changed,
+  delay(15000).then(() => {
+    throw Error("Missing Realtime event");
+  }),
+]);
+await anon.removeChannel(sub);
 const note = await bob.client.rpc("add_comment", {
   company: "C2",
   post: post.data,
@@ -219,6 +250,34 @@ sql("update private.members set active=false where user_id='" + alice.id + "'");
 assert.deepEqual((await alice.client.rpc("my_membership")).data, []);
 assert.ok(
   (await alice.client.rpc("claim_plot", { company: "A1", plot: 2 })).error,
+);
+// The local mail catcher prevents external delivery, including during provisioning.
+const importRow = {
+  email: "green-valley-fixture-7ed042@uab.cat",
+  company_id: "C2",
+  role: "company_member",
+  display_name: "Fictional test member",
+};
+const invoke = (rows) =>
+  bob.client.functions.invoke("students", { body: { rows, replace: false } });
+assert.ok((await invoke([importRow])).error);
+sql(
+  "update private.members set role='park_admin' where user_id='" + bob.id + "'",
+);
+const beforeCount = (await fetch(mail + "/messages").then((r) => r.json()))
+  .total;
+const initial = await invoke([importRow]);
+assert.equal(initial.error, null);
+assert.deepEqual(initial.data.results, ["saved"]);
+const repeated = await invoke([importRow]);
+assert.equal(repeated.error, null);
+assert.deepEqual(repeated.data.results, ["unchanged"]);
+assert.ok((await invoke([importRow, { ...importRow }])).error);
+assert.ok((await invoke([{ ...importRow, company_id: "ZZ" }])).error);
+assert.ok((await invoke([{ ...importRow, role: "park_admin" }])).error);
+assert.equal(
+  (await fetch(mail + "/messages").then((r) => r.json())).total,
+  beforeCount,
 );
 await bob.client.auth.signOut();
 assert.equal((await bob.client.auth.getSession()).data.session, null);

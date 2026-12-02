@@ -1,3 +1,4 @@
+import { ParkOperations } from "./ParkOperations";
 import { useEffect, useState, useCallback } from "react";
 import { usePark } from "../data/store";
 import { db, rpc } from "../data/client";
@@ -260,6 +261,7 @@ export function Admin() {
       <details className="panel pad">
         <summary>Companies & map settings</summary>
         <CompanyFields />
+        <ParkOperations />
         <SubmitForm
           label="Save plot dimensions"
           action={(f) => rpc("set_plot_scale", { metres: num(f, "scale") })}

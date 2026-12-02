@@ -245,7 +245,7 @@ export function ExportCenter() {
               {state.settings[0]?.plot_metres
                 ? state.settings[0].plot_metres + " m per parcel"
                 : "Hypothetical scale"}{" "}
-              · Dashed: proposed · Solid: confirmed*
+              · Thin lines: proposals · Bold lines: confirmed
             </text>
             {legend && (
               <g transform={`translate(12,${top + h + 34})`}>

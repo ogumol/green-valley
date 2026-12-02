@@ -82,6 +82,23 @@ describe.sequential(
         q("select public.add_comment('A1',gen_random_uuid(),'Hello')"),
       ).rejects.toThrow();
     });
+    it("restricts the catalog, team and event history to authorized operators", async () => {
+      await actor(admin);
+      await q("select public.save_catalog('L/day','Unit','Daily volume')");
+      await actor(a);
+      await expect(
+        q("select public.save_catalog('z','Unit','test')"),
+      ).rejects.toThrow();
+      expect((await q("select * from public.company_team('C2')")).rows).toEqual(
+        [],
+      );
+      expect(
+        (await q("select * from public.company_history('A1')")).rows.length,
+      ).toBeGreaterThan(0);
+      await expect(
+        q("select public.update_team_role('C2',$1,'company_admin')", [b]),
+      ).rejects.toThrow();
+    });
     it("requires both parties on identical terms and rejects double commitments", async () => {
       await actor(a);
       const p = String(
