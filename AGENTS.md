@@ -1,1 +1,9 @@
 Use pnpm, TypeScript strict mode and numbered PostgreSQL migrations. Run pnpm check before merging. Changes to permissions require database regression tests. Never commit a real student roster or service credential. Demo data must be explicitly hypothetical.
+
+
+## Continuidad en el Mac mini M4
+
+- Lee docs/TRASPASO.md, docs/ESTADO.md, docs/DECISIONES.md y docs/HOJA_DE_RUTA.md. Para el mapa, consulta docs/MAPA.md antes de cambiar geometría o estilos. Mantén en inglés el texto de la aplicación.
+- Revisa git status -sb y git fetch origin antes de trabajar. Conserva cambios locales y usa una rama por tarea. No sobrescribas trabajo ajeno. Actualiza el estado y las decisiones cuando cambien.
+- Para delegar a Qwen Code, descubre las herramientas disponibles en el MCP nas_ai y lee sus parámetros reales. Confirma la ruta del NAS y la revisión de Git antes de encargar trabajo. Usa un checkout aislado, datos sintéticos, alcance explícito y un diff revisable. Codex integra y verifica en el Mac mini. No delegues acceso de producción, secretos, datos de estudiantes ni publicación.
+- Ejecuta pnpm check antes de integrar y pnpm e2e después de compilar para cambios de interfaz. Verifica escritorio, móvil y exportaciones si cambia el mapa. No uses el parque compartido para pruebas de escritura. Un push a main puede publicar en Pages.
