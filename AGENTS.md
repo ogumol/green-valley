@@ -15,3 +15,7 @@ Antes de trabajar en la rama del mapa, consulta docs/MIGRATION_V2.md y docs/DELE
 ## Administradores globales
 
 Mantén separados global-admins y students. El primero solo admite altas nuevas de park_admin. Nunca conviertas cuentas existentes por CSV. Conserva la validación del usuario en la función, la comprobación de permisos en PostgreSQL y el ensayo de correo capturado de tests/hosted-stack.mjs. Consulta docs/GLOBAL_ADMINS.md antes de desplegar.
+
+## Student management
+
+Conserva las dos vías de alta en el mismo controlador students y el validador compartido studentRows. El alta individual solo crea, nunca reemplaza. Mantén la edición confirmada del directorio y el importador global separado. Prueba concurrencia, auditoría y correo capturado en CI. Consulta docs/STUDENT_MANAGEMENT.md para despliegue y reversión.

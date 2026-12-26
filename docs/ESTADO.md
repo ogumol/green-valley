@@ -1,4 +1,13 @@
-# Green Valley 2.1.0
+# Green Valley 2.2.0
+
+Administration → Student management ofrece alta individual e importación CSV, seguidas de Global administrators y Membership directory. [Guía de gestión de estudiantes](STUDENT_MANAGEMENT.md).
+
+La [integración aislada](https://github.com/ogumol/green-valley/actions/runs/51993980825) verificó ambos roles, concurrencia, auditoría, correo capturado y compatibilidad con los importadores. Pasaron 56 pruebas Vitest y 5 Playwright. La función students v4 se desplegó con el validador compartido. Se comprobó el contenido remoto de ambos archivos, la denegación de acceso anónimo y la consulta de cuentas en modo de lectura. Sin migraciones, cambios de RLS ni altas de prueba en producción.
+
+Consultar [Actions](https://github.com/ogumol/green-valley/actions/workflows/pages.yml) para la publicación de main y la etiqueta v2.2.0.
+
+## Historial de 2.1.0
+
 
 El importador de administradores globales aparece en Administration → Global administrators. [Uso, comprobaciones y recuperación](GLOBAL_ADMINS.md). La [integración aislada](https://github.com/ogumol/green-valley/actions/runs/51991271605) aprobó las pruebas de Auth, correo capturado y compatibilidad con el importador de estudiantes. Validación local de la funcionalidad con 41 pruebas Vitest y 5 Playwright.
 

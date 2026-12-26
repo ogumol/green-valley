@@ -76,3 +76,7 @@ Qwen Code generó tres pruebas de CSV (fixture ajustada en revisión) y el expor
 ## Publicación 2.1.0
 
 Qwen Code preparó la comprobación de solo lectura (32,056 s, 15 170 tokens de entrada y 581 de salida). Se verificaron integridad y limpieza y se corrigieron el nombre y la cantidad de filas del ejemplo. Sin pruebas generadas por el NAS en esta delegación.
+
+## 2.2.0
+
+Qwen Code preparó el informe CSV de estudiantes y cuatro pruebas. Una delegación de 58,516 s, 23 379 tokens de entrada y 1 816 de salida. Se verificaron el parche y la limpieza. El archivo de lectura csv.ts cambió durante la tarea al mover Student al módulo compartido. Se comprobó el tipo contra la base y se reutilizó su exportación. Se corrigieron la ruta de importación y las comprobaciones del escape de fórmulas. Las cuatro pruebas se ejecutaron y aprobaron localmente.

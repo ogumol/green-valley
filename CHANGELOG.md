@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.0
+- Add named student enrollment with a preview, company_admin default and separate confirmed membership changes.
+- Share validation with bulk enrollment and export student results with spreadsheet formula escaping.
+
+## 2.1.0
+- Import new global administrators separately with account checks, audit events and downloadable reports.
+
 ## 2.0.0
 - Added the 17-plot official SVG layout, siting warnings and private justification history.
 - Routed networks through service corridors and added company focus, category filters and report exports.

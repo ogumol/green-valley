@@ -24,3 +24,7 @@ Solo cuentas nuevas mediante función independiente y disparador de Auth con met
 ## Autorización de altas en 2.1.0
 
 Auth escribe los metadatos de aplicación después de insertar la cuenta. El disparador diferido vuelve a leerlos al cierre de esa misma transacción. Solo se instala para inserciones. Una actualización posterior de una cuenta existente no dispara el alta.
+
+## 2.2.0
+
+El formulario utiliza el mismo endpoint y validador que el CSV. La opción individual exige una única fila con nombre y bloquea sobrescrituras incluso en altas simultáneas. Se reutiliza admin_import_check en modo de lectura para distinguir cuentas de Auth sin membresía. Sin cambios en RLS ni migraciones.
