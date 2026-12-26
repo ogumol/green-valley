@@ -1,3 +1,4 @@
+import { postPayload, committed } from "./iterum-fixture.mjs";
 import { requestSignIn } from "../src/data/signin.ts";
 // Runs exclusively against the ephemeral local CI stack. All recipients are fictional.
 import { strict as assert } from "node:assert";
@@ -366,12 +367,6 @@ const save = (client, kind, i, id) =>
     payload: { ...postPayload, kind, title: "Synthetic " + kind + " " + i },
     ...(id ? { post: id } : {}),
   });
-const postPayload = {
-  resource: "Thermal energy",
-  unit: "MWh/year",
-  quantity: 20,
-  basis: "assumed",
-};
 for (const kind of ["Offer", "Request"]) {
   const ids = await Promise.all(
     team.map(({ client }, i) => ok(save(client, kind, i))),
@@ -419,6 +414,13 @@ assert.equal(
     (e) => e.status === "Confirmed",
   ).length,
   5,
+);
+assert.equal(
+  committed(
+    await shared("exchanges", "id,offer_id,status,quantity"),
+    post.data,
+  ),
+  9,
 );
 await shared("posts", "id,company_id,quantity,unit");
 await shared("ledger", "id,quantity,unit");
@@ -470,15 +472,20 @@ sql(
 );
 const beforeCount = (await fetch(mail + "/messages").then((r) => r.json()))
   .total;
-const initial = await invoke([importRow]);
+const roster = Array.from({ length: 4 }, (_, i) => ({
+  ...importRow,
+  email: importRow.email.replace("@", "-" + i + "@"),
+  role: "company_admin",
+}));
+const initial = await invoke(roster);
 if (initial.error)
   throw Error(
     `Local roster import failed (HTTP ${initial.error.context?.status}): ${await initial.error.context?.text()}`,
   );
-assert.deepEqual(initial.data.results, ["saved"]);
-const repeated = await invoke([importRow]);
+assert.deepEqual(initial.data.results, Array(4).fill("saved"));
+const repeated = await invoke(roster);
 assert.equal(repeated.error, null);
-assert.deepEqual(repeated.data.results, ["unchanged"]);
+assert.deepEqual(repeated.data.results, Array(4).fill("unchanged"));
 assert.ok((await invoke([importRow, { ...importRow }])).error);
 assert.ok((await invoke([{ ...importRow, company_id: "ZZ" }])).error);
 assert.ok((await invoke([{ ...importRow, role: "park_admin" }])).error);
