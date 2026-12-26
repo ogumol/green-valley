@@ -1,4 +1,12 @@
-# Estado local
+# Green Valley 2.1.0
+
+El importador de administradores globales aparece en Administration → Global administrators. [Uso, comprobaciones y recuperación](GLOBAL_ADMINS.md). La [integración aislada](https://github.com/ogumol/green-valley/actions/runs/51991271605) aprobó las pruebas de Auth, correo capturado y compatibilidad con el importador de estudiantes. Validación local de la funcionalidad con 41 pruebas Vitest y 5 Playwright.
+
+Se aplicó global_admin_import (registro remoto 20261226184315, archivo local 20261227000100) y se activó global-admins v1. No repetir la migración por la diferencia de marcas de tiempo. La vista previa SQL distinguió una dirección ficticia de la cuenta existente. El endpoint rechazó solicitudes anónimas. Las huellas de las 22 tablas coincidieron tras la migración. No se importaron personas.
+
+La publicación de [Green Valley](https://ogumol.github.io/green-valley/) se gestiona desde main mediante [Actions](https://github.com/ogumol/green-valley/actions/workflows/pages.yml). Antes de continuar, consultar la ejecución del commit de la etiqueta v2.1.0.
+
+## Archivo histórico del candidato 2.0.0
 
 El candidato 2.0.0-rc.1 está en feature/v2-industrial-park-map. Producción permanece en v0.8.1. No hubo push, etiqueta, migración remota ni correo. Se desconoce la ocupación real. La compilación local, lint y TypeScript pasan. Vite avisa sobre directivas use client de React Router. Pasan 28 pruebas Vitest (6 PostgreSQL PGlite) y 5 escenarios Playwright Chromium. Se revisaron capturas de escritorio, tableta y móvil y descargas PNG y SVG. La lectura de textos pequeños en móvil requiere zoom.
 
@@ -25,7 +33,3 @@ Base funcional [v0.8.1](https://github.com/ogumol/green-valley/tree/v0.8.1), com
 - El trazado supone corredores libres y reparte rutas en siete desplazamientos. Puede haber solapes al compartir corredor. Falta validar redes densas y ramificadas. La longitud se calcula sobre puntos dibujados, incluido el desplazamiento visual. Verificar su independencia del orden de las rutas.
 - La disponibilidad se protege por publicación. Publicar dos veces el mismo flujo físico puede duplicar la oferta. Los datos incompletos generan balances desconocidos. Las redes son propuestas académicas.
 - Pendientes una sesión piloto con varios equipos reales y la revisión de exportaciones complejas. Las pruebas sintéticas no cubren todos los casos visuales. Revisar cuotas de correo y políticas de privacidad antes de incorporar la clase. En la configuración inicial se observaron 30 correos/hora en Supabase y 100/día en Resend. No se contrataron planes de pago.
-
-## Importación global
-
-Rama feature/global-admin-import. Validación local aprobada (41 Vitest y 5 Playwright). Pendiente de integración con Auth y correo capturado en CI antes de publicar. Sin cambios en producción. Véase [guía](GLOBAL_ADMINS.md).

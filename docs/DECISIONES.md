@@ -20,3 +20,7 @@ Más detalle en [arquitectura](adr/001-architecture.md) y [base de datos](databa
 ## Altas globales
 
 Solo cuentas nuevas mediante función independiente y disparador de Auth con metadatos de aplicación. Se evitan promociones implícitas y se conserva la asignación empresarial. [Controles y reversión](GLOBAL_ADMINS.md).
+
+## Autorización de altas en 2.1.0
+
+Auth escribe los metadatos de aplicación después de insertar la cuenta. El disparador diferido vuelve a leerlos al cierre de esa misma transacción. Solo se instala para inserciones. Una actualización posterior de una cuenta existente no dispara el alta.
