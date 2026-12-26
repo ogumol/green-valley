@@ -27,3 +27,9 @@ drop function if exists private.on_admin_enrollment();
 drop function if exists public.admin_import_check(text[],boolean);
 commit;
 ```
+
+## Verificación posdespliegue (solo lectura)
+
+1. Carga el [CSV ficticio](../examples/global-admins.csv) y comprueba que la dirección aparece como New.
+2. Descarga el informe y cancela el cuadro de confirmación de alta.
+3. Revisa el directorio y la auditoría. No debe haber cuentas nuevas ni eventos de importación.

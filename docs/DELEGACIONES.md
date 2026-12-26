@@ -72,3 +72,7 @@ de7b20e1d50d488d9c1ead5d7beaedf7 · completed · 43.669 · 9816 · 1181 · 6e352
 ## Importador global
 
 Qwen Code generó tres pruebas de CSV (fixture ajustada en revisión) y el exportador de resultados. Dos entregas revisadas e integradas, 43,514 y 31,437 segundos. Tokens de entrada y salida 9382/701 y 9019/541. Integridad y limpieza verificadas. Las tres pruebas se ejecutaron y aprobaron en el Mac.
+
+## Publicación 2.1.0
+
+Qwen Code preparó la comprobación de solo lectura (32,056 s, 15 170 tokens de entrada y 581 de salida). Se verificaron integridad y limpieza y se corrigieron el nombre y la cantidad de filas del ejemplo. Sin pruebas generadas por el NAS en esta delegación.
