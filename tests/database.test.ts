@@ -276,7 +276,21 @@ describe.sequential(
         );
       await expect(insert(a, "park_admin")).rejects.toThrow();
       await expect(insert(admin, "company_admin")).rejects.toThrow();
-      await insert(admin, "park_admin");
+      // Auth adds app_metadata in a second statement before commit.
+      await db.exec("begin");
+      await q("insert into auth.users(id,email) values($1,$2)", [id, email]);
+      await q("update auth.users set raw_app_meta_data=$1 where id=$2", [
+        JSON.stringify({
+          green_valley_admin_import: {
+            actor: admin,
+            role: "park_admin",
+            email,
+            name: "Example",
+          },
+        }),
+        id,
+      ]);
+      await db.exec("commit");
       expect(
         (
           await q(

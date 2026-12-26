@@ -19,8 +19,11 @@ grant execute on function public.admin_import_check(text[],boolean) to authentic
 -- Insert membership and audit in the same transaction as the NEW Auth account.
 create function private.on_admin_enrollment() returns trigger
 language plpgsql security definer set search_path='' as $$
-declare request jsonb:=new.raw_app_meta_data->'green_valley_admin_import'; operator_id uuid;
+declare request jsonb; operator_id uuid;
 begin
+ -- Auth writes app_metadata after INSERT in the same transaction.
+ select raw_app_meta_data->'green_valley_admin_import' into request
+ from auth.users where id=new.id and email=new.email;
  if request is null then return new; end if;
  operator_id:=(request->>'actor')::uuid;
  perform 1 from private.members where user_id=operator_id and active and role='park_admin' for share;
@@ -34,6 +37,6 @@ begin
  return new;
 end $$;
 revoke all on function private.on_admin_enrollment() from public,anon,authenticated;
-create trigger global_admin_enrollment after insert on auth.users
-for each row when (new.raw_app_meta_data ? 'green_valley_admin_import')
+create constraint trigger global_admin_enrollment after insert on auth.users
+deferrable initially deferred for each row
 execute function private.on_admin_enrollment();
