@@ -467,6 +467,11 @@ const importRow = {
 const invoke = (rows) =>
   bob.client.functions.invoke("students", { body: { rows, replace: false } });
 assert.ok((await invoke([importRow])).error);
+const single = (student, replace = false) =>
+  bob.client.functions.invoke("students", {
+    body: { rows: [student], individual: true, replace },
+  });
+assert.equal((await single(importRow)).error.context.status, 403);
 const globalRow = {
   email: "park-admin@example.invalid",
   display_name: "Synthetic administrator",
@@ -485,6 +490,61 @@ const roster = Array.from({ length: 4 }, (_, i) => ({
   email: importRow.email.replace("@", "-" + i + "@"),
   role: "company_admin",
 }));
+const individualAdmin = {
+  ...roster[0],
+  email: importRow.email.replace("@", "-admin@"),
+  company_id: "A1",
+};
+for (const invalid of [
+  { role: "park_admin" },
+  { email: "invalid" },
+  { email: "user@example.invalid" },
+  { display_name: " " },
+  { company_id: "" },
+]) {
+  assert.equal(
+    (await single({ ...importRow, ...invalid })).error.context.status,
+    400,
+  );
+}
+assert.deepEqual(
+  (
+    await single({
+      ...importRow,
+      email: " " + importRow.email.toUpperCase() + " ",
+    })
+  ).data.results,
+  ["saved"],
+);
+const concurrent = await Promise.all([
+  single(individualAdmin),
+  single(individualAdmin),
+]);
+assert.equal(
+  concurrent.filter((x) => x.data?.results?.[0] === "saved").length,
+  1,
+);
+assert.equal(
+  (await single({ ...importRow, company_id: "A1" })).error.context.status,
+  409,
+);
+assert.equal(
+  (await single({ ...importRow, role: "company_admin" }, true)).error.context
+    .status,
+  400,
+);
+assert.deepEqual((await invoke([importRow, individualAdmin])).data.results, [
+  "unchanged",
+  "unchanged",
+]);
+const { data: studentList } = await bob.client.rpc("student_directory");
+for (const student of [importRow, individualAdmin]) {
+  const matches = studentList.filter((x) => x.email === student.email);
+  assert.deepEqual(matches, [{ ...student, active: true }]);
+  sql(
+    `do $$ begin if (select count(*) from private.audit a join auth.users u on a.subject=u.id::text where a.action='membership updated' and a.actor='${bob.id}' and u.email='${student.email}')<>1 then raise exception 'Unexpected membership audit count'; end if; end $$;`,
+  );
+}
 const initial = await invoke(roster);
 if (initial.error)
   throw Error(
@@ -516,6 +576,28 @@ assert.equal(
   (await fetch(mail + "/messages").then((r) => r.json())).total,
   beforeCount,
 );
+const studentSession = browser();
+assert.equal(
+  (
+    await studentSession.auth.verifyOtp({
+      token_hash: await tokenFor(importRow.email),
+      type: "email",
+    })
+  ).error,
+  null,
+);
+assert.deepEqual((await studentSession.rpc("my_membership")).data, [
+  { company_id: "C2", role: "company_member" },
+]);
+assert.equal(
+  (
+    await studentSession.functions.invoke("global-admins", {
+      body: { mode: "preview", rows: [globalRow] },
+    })
+  ).error.context.status,
+  403,
+);
+await studentSession.auth.signOut();
 const imported = browser();
 assert.equal(
   (

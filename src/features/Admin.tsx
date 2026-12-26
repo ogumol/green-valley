@@ -1,3 +1,5 @@
+import { AddStudent } from "./AddStudent";
+import { studentReport } from "../data/studentReport";
 import { GlobalAdmins } from "./GlobalAdmins";
 import { ParkOperations } from "./ParkOperations";
 import { useEffect, useState, useCallback } from "react";
@@ -67,6 +69,7 @@ export function Admin() {
     [audit, setAudit] = useState<
       { at: string; action: string; subject: string }[]
     >([]);
+  const [report, setReport] = useState("");
   const read = useCallback(async () => {
     try {
       const [d, r, a] = await Promise.all([
@@ -92,71 +95,32 @@ export function Admin() {
         title="Administration"
         sub="Manage park membership, configuration and moderation."
       />
-      <GlobalAdmins refresh={read} />
       <section className="panel pad">
-        <h2>Students & memberships</h2>
-        <Field label="Search by email">
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </Field>
-        {directory
-          .filter((s) => s.email.includes(query.toLowerCase()))
-          .map((s) => (
-            <details key={s.email}>
-              <summary>
-                {s.email} · {s.role} · {s.active ? "Active" : "Inactive"}
-              </summary>
-              {s.role !== "park_admin" && (
-                <SubmitForm
-                  label="Confirm membership change"
-                  onSuccess={() => void read()}
-                  action={(f) => {
-                    if (!confirm("Change access for this student?"))
-                      throw Error("Cancelled");
-                    return rpc("manage_student", {
-                      address: s.email,
-                      company: val(f, "company"),
-                      new_role: val(f, "role"),
-                      display: s.display_name,
-                      enabled: f.has("active"),
-                      replace_existing: true,
-                    });
-                  }}
-                >
-                  <Field label="Company">
-                    <select name="company" defaultValue={s.company_id}>
-                      {state.companies.map((c) => (
-                        <option key={c.id}>{c.id}</option>
-                      ))}
-                    </select>
-                  </Field>
-                  <Field label="Role">
-                    <select name="role" defaultValue={s.role}>
-                      <option>company_admin</option>
-                      <option>company_member</option>
-                    </select>
-                  </Field>
-                  <label>
-                    <input
-                      name="active"
-                      type="checkbox"
-                      defaultChecked={s.active}
-                    />{" "}
-                    Active account
-                  </label>
-                </SubmitForm>
-              )}
-            </details>
-          ))}
-        <h3>CSV import</h3>
+        <h2>Student management</h2>
+        <AddStudent
+          companies={state.companies}
+          refresh={read}
+          edit={(email) => {
+            setQuery(email);
+            requestAnimationFrame(() => {
+              const details = document.getElementById("member-" + email);
+              if (details instanceof HTMLDetailsElement) {
+                details.open = true;
+                details.scrollIntoView({ block: "center" });
+              }
+            });
+          }}
+        />
+        <hr />
+        <h3>Import students by CSV</h3>
+        <p>Up to 300 students per file. Review changes before confirming.</p>
         <Field label="Private student roster">
           <input
             type="file"
             accept=".csv,text/csv"
+            disabled={busy}
             onChange={async (e) => {
+              setReport("");
               setMessage("");
               setPreview(null);
               setReplace(false);
@@ -166,12 +130,20 @@ export function Admin() {
                 setMessage("Maximum file size is 300 KB.");
                 return;
               }
-              setPreview(
-                parseStudents(
+              setBusy(true);
+              try {
+                const parsed = parseStudents(
                   await file.text(),
                   state.companies.map((c) => c.id),
-                ),
-              );
+                );
+                setPreview(parsed);
+                if (parsed.errors.length)
+                  setReport(studentReport(parsed.rows, [], parsed.errors));
+              } catch {
+                setMessage("Could not read the file.");
+              } finally {
+                setBusy(false);
+              }
             }}
           />
         </Field>
@@ -234,6 +206,7 @@ export function Admin() {
                     );
                     if (error) throw error;
                     const statuses: string[] = data.results;
+                    setReport(studentReport(preview.rows, statuses, []));
                     setMessage(
                       ["saved", "unchanged", "failed"]
                         .map(
@@ -245,6 +218,13 @@ export function Admin() {
                     setPreview(null);
                     await read();
                   } catch {
+                    setReport(
+                      studentReport(
+                        preview.rows,
+                        preview.rows.map(() => "Unknown · verify directory"),
+                        [],
+                      ),
+                    );
                     setMessage(
                       "Import failed. Verify membership changes and retry.",
                     );
@@ -259,6 +239,82 @@ export function Admin() {
           </>
         )}
         {message && <p role="status">{message}</p>}
+        {report && (
+          <button
+            onClick={() => {
+              const a = document.createElement("a");
+              a.href = URL.createObjectURL(
+                new Blob([report], { type: "text/csv;charset=utf-8" }),
+              );
+              a.download = "student-results.csv";
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            }}
+          >
+            Download student results CSV
+          </button>
+        )}
+      </section>
+      <GlobalAdmins refresh={read} />
+      <section className="panel pad">
+        <h2>Membership directory</h2>
+        <Field label="Search by email">
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </Field>
+        {directory
+          .filter((s) => s.email.includes(query.toLowerCase()))
+          .map((s) => (
+            <details key={s.email} id={"member-" + s.email}>
+              <summary>
+                {s.email} · {s.company_id} {s.role} ·{" "}
+                {s.active ? "Active" : "Inactive"}
+              </summary>
+              {s.role !== "park_admin" && (
+                <SubmitForm
+                  label="Confirm membership change"
+                  onSuccess={() => void read()}
+                  action={(f) => {
+                    if (!confirm("Change access for this student?"))
+                      throw Error("Cancelled");
+                    return rpc("manage_student", {
+                      address: s.email,
+                      company: val(f, "company"),
+                      new_role: val(f, "role"),
+                      display: s.display_name,
+                      enabled: f.has("active"),
+                      replace_existing: true,
+                    });
+                  }}
+                >
+                  <Field label="Company">
+                    <select name="company" defaultValue={s.company_id}>
+                      {state.companies.map((c) => (
+                        <option key={c.id}>{c.id}</option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label="Role">
+                    <select name="role" defaultValue={s.role}>
+                      <option>company_admin</option>
+                      <option>company_member</option>
+                    </select>
+                  </Field>
+                  <label>
+                    <input
+                      name="active"
+                      type="checkbox"
+                      defaultChecked={s.active}
+                    />{" "}
+                    Active account
+                  </label>
+                </SubmitForm>
+              )}
+            </details>
+          ))}
       </section>
       <details className="panel pad">
         <summary>Companies & map settings</summary>

@@ -1,3 +1,4 @@
+import { validateStudents } from "../_shared/studentRows.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 const headers = {
   "Access-Control-Allow-Origin": "*",
@@ -26,8 +27,13 @@ Deno.serve(async (req) => {
     auth: { persistSession: false },
   });
   try {
-    const { rows, replace } = await req.json();
-    if (!Array.isArray(rows) || !rows.length || rows.length > 300)
+    const { rows: input, replace, individual = false } = await req.json();
+    if (
+      typeof individual !== "boolean" ||
+      (individual && (replace || input?.length !== 1))
+    )
+      return reply({ error: "Invalid individual request" }, 400);
+    if (!Array.isArray(input) || !input.length || input.length > 300)
       return reply({ error: "Invalid batch" }, 400);
     const { data: companies, error: readError } = await caller
       .from("companies")
@@ -39,28 +45,23 @@ Deno.serve(async (req) => {
         .split(",")
         .map((x) => x.trim()),
     );
-    const seen = new Set<string>();
+    const { rows, errors } = validateStudents(
+      input,
+      (companies ?? []).map((c) => c.id),
+      [...allowed],
+      individual,
+    );
+    if (errors.length) return reply({ error: "Invalid student batch" }, 400);
     const { data: directory, error: dirError } =
       await caller.rpc("student_directory");
     if (dirError) return reply({ error: "Directory unavailable" }, 503);
     for (const row of rows) {
-      const email = String(row.email).trim().toLowerCase();
-      row.email = email;
-      if (
-        !/^[^\s@]+@[^\s@]+$/.test(email) ||
-        !allowed.has(email.split("@")[1]) ||
-        seen.has(email) ||
-        !["company_admin", "company_member"].includes(row.role) ||
-        !companies?.some((c) => c.id === row.company_id) ||
-        typeof row.display_name !== "string" ||
-        row.display_name.length > 100
-      )
-        return reply({ error: "Invalid student batch" }, 400);
-      seen.add(email);
+      const email = row.email;
       const prior = directory.find((s: { email: string }) => s.email === email);
       if (
         prior &&
-        (prior.role === "park_admin" ||
+        (individual ||
+          prior.role === "park_admin" ||
           (!replace &&
             (prior.company_id !== row.company_id ||
               prior.role !== row.role ||
@@ -71,6 +72,14 @@ Deno.serve(async (req) => {
           { error: "Existing membership needs explicit update" },
           409,
         );
+    }
+    if (individual) {
+      const { data: flags, error } = await caller.rpc("admin_import_check", {
+        addresses: [rows[0].email],
+        committing: false,
+      });
+      if (error || flags?.[0] !== false)
+        return reply({ error: "Existing or unavailable account" }, 409);
     }
     const results = [];
     for (const row of rows) {
@@ -90,7 +99,9 @@ Deno.serve(async (req) => {
         });
         if (
           error &&
-          !["email_exists", "user_already_exists"].includes(error.code ?? "")
+          (individual ||
+            replace !== true ||
+            !["email_exists", "user_already_exists"].includes(error.code ?? ""))
         ) {
           results.push("failed");
           continue;
@@ -102,7 +113,11 @@ Deno.serve(async (req) => {
         new_role: row.role,
         display: row.display_name,
         enabled: true,
-        replace_existing: replace === true,
+        replace_existing:
+          replace === true &&
+          directory.some(
+            (entry: { email: string }) => entry.email === row.email,
+          ),
       });
       results.push(result.error ? "failed" : result.data);
     }
