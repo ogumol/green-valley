@@ -1,15 +1,16 @@
 import type { State, Kind } from "./model";
+import { sites } from "../map/park";
 const firms = [
-  ["A1", "Fruit & Vegetables", "Fruit and vegetable processing", 7],
-  ["A2", "Brewery", "Beer production", 4],
-  ["A3", "Greenhouses", "Protected horticulture", 9],
-  ["A4", "Animal Feed", "Feed production", 11],
-  ["B1", "Machining", "Metal machining", 1],
-  ["B2", "Ceramics", "Ceramic manufacturing", 17],
-  ["B3", "Plastics", "Polymer processing", 20],
-  ["C1", "Textiles", "Textile manufacturing", 13],
-  ["C2", "ITERUM", "Water treatment and nutrient recovery", 18],
-  ["C3", "Data Centre", "Data processing", 24],
+  ["A1", "Fruit & Vegetables", "Fruit and vegetable processing", 103],
+  ["A2", "Brewery", "Beer production", 105],
+  ["A3", "Greenhouses", "Protected horticulture", 106],
+  ["A4", "Animal Feed", "Feed production", 102],
+  ["B1", "Machining", "Metal machining", 101],
+  ["B2", "Ceramics", "Ceramic manufacturing", 117],
+  ["B3", "Plastics", "Polymer processing", 116],
+  ["C1", "Textiles", "Textile manufacturing", 113],
+  ["C2", "ITERUM", "Water treatment and nutrient recovery", 115],
+  ["C3", "Data Centre", "Data processing", 109],
 ] as const;
 const flows: [string, string, string, Kind, string][] = [
   ["A1", "C2", "Organic residues", "solid", "t/year"],
@@ -18,7 +19,7 @@ const flows: [string, string, string, Kind, string][] = [
   ["C2", "A3", "Reclaimed water", "water", "m³/year"],
   ["C2", "A3", "Digestate", "solid", "t/year"],
   ["A3", "C2", "Crop residues", "solid", "t/year"],
-  ["C3", "A3", "Low-grade heat", "heat", "MWh/year"],
+  ["C3", "A3", "Low-grade heat", "low_heat", "MWh/year"],
   ["A2", "A3", "Fermentation CO₂", "co2", "t/year"],
   ["C2", "B2", "Biogas", "gas", "MWh/year"],
   ["B2", "C2", "Rejected bricks", "solid", "t/year"],
@@ -37,11 +38,7 @@ export const demo: State = {
     description: activity + ".",
     logo_url: null,
   })),
-  plots: Array.from({ length: 25 }, (_, i) => ({
-    id: i + 1,
-    row_no: Math.floor(i / 5) + 1,
-    col_no: (i % 5) + 1,
-  })),
+  plots: sites.map(({ id, x, y }) => ({ id, row_no: y, col_no: x })),
   posts: flows.map(([company_id, , resource, , unit], i) => ({
     id: "p" + i,
     company_id,
@@ -98,5 +95,5 @@ export const demo: State = {
   })),
   catalog: [],
   ledger: [],
-  settings: [{ plot_metres: null }],
+  settings: [{ plot_metres: null, official_layout: true }],
 };

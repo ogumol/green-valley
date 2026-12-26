@@ -17,7 +17,7 @@ test("read-only map and export on Pages subpath", async ({ page }, info) => {
     .filter({
       has: page.getByRole("heading", { name: "Park layout", exact: true }),
     })
-    .getByRole("button", { name: "Plot 1,1 · Machining" })
+    .getByRole("button", { name: "Plot L1 · Machining" })
     .press("Enter");
   await expect(
     page.getByRole("link", { name: "Company profile" }),

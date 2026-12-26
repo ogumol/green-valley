@@ -1,3 +1,13 @@
+# Pendiente tras la preparación local de v2
+
+1. Ejecutar integración aislada con Docker y Mailpit y revisar resultados de CI. Repetir pruebas con usuarios sintéticos en dispositivos físicos y una red densa.
+2. Confirmar autorización de difusión de la referencia y acordar ventana de transición y comunicación a equipos.
+3. Tras aprobación explícita, seguir MIGRATION_V2.md. Publicar y etiquetar únicamente después de la validación correspondiente.
+
+---
+
+## Archivo histórico de v0.8.1
+
 # Hoja de ruta
 
 ## Primer paso en el Mac mini

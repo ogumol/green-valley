@@ -2,28 +2,30 @@ import { useEffect, useState } from "react";
 import { usePark } from "../data/store";
 import { rpc } from "../data/client";
 import { SubmitForm, Field, val } from "./ui";
+import { Assignment, claim } from "../map/Assignment";
 export function ParkOperations() {
   const { state } = usePark();
+  const [company, setCompany] = useState(""),
+    [plot, setPlot] = useState<number | null>(null);
   return (
     <>
       <h3>Parcel assignment</h3>
       <SubmitForm
         label="Confirm assignment"
-        action={(f) => {
-          if (
-            !confirm(
-              "Change the company location and mark connected routes for review?",
-            )
-          )
-            throw Error("Cancelled");
-          return rpc("claim_plot", {
-            company: val(f, "company"),
-            plot: val(f, "plot") ? Number(val(f, "plot")) : null,
-          });
+        action={(f) => claim(company, plot, f)}
+        onSuccess={() => {
+          setCompany("");
+          setPlot(null);
         }}
       >
         <Field label="Company">
-          <select name="company">
+          <select
+            name="company"
+            required
+            value={company}
+            onChange={(e) => setCompany(e.target.value)}
+          >
+            <option value="">Select a company</option>
             {state.companies.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -32,17 +34,22 @@ export function ParkOperations() {
           </select>
         </Field>
         <Field label="Parcel">
-          <select name="plot">
+          <select
+            name="plot"
+            value={plot ?? ""}
+            onChange={(e) => setPlot(Number(e.target.value) || null)}
+          >
             <option value="">Release current parcel</option>
             {state.plots
               .filter((p) => !state.companies.some((c) => c.plot_id === p.id))
               .map((p) => (
                 <option key={p.id} value={p.id}>
-                  Plot ({p.row_no}, {p.col_no})
+                  Plot L{p.id - 100}
                 </option>
               ))}
           </select>
         </Field>
+        <Assignment company={company} plot={plot} />
       </SubmitForm>
       <h3>Resource categories & units</h3>
       <ul>

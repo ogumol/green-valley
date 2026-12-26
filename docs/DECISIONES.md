@@ -1,3 +1,11 @@
+# Decisiones v2
+
+El plano oficial sustituye las dimensiones uniformes. El área es un dato y la distancia es esquemática. Las claves nuevas se mantienen separadas de las antiguas. La activación es explícita, con RLS por versión, motivos privados y conservación de asignaciones y nodos históricos. Un cambio de trazado requiere nueva revisión de infraestructura. Se conservan acuerdos y unidades. El NAS interviene únicamente durante el desarrollo. Véanse MAPA.md y MIGRATION_V2.md.
+
+---
+
+## Archivo histórico de v0.8.1
+
 # Decisiones vigentes
 
 - **Publicación.** Vite usa /green-valley/ y HashRouter para soportar recargas en Pages. El flujo pages.yml publica main cuando pasan check e integración. Los cambios de SQL y funciones requieren despliegue separado.

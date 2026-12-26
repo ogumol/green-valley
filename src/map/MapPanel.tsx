@@ -11,9 +11,15 @@ import {
 } from "lucide-react";
 import { usePark } from "../data/store";
 import { networks, type Kind } from "../data/model";
-import { Scene, initialLayers, type Layers } from "./Scene";
-import { bounds, metres } from "./geometry";
-import { rpc } from "../data/client";
+import { Scene, initialLayers, visibleRoutes, type Layers } from "./Scene";
+import { bounds, routeLength } from "./geometry";
+import { totalArea, counts, sites } from "./park";
+import { Assignment, claim } from "./Assignment";
+import { warnings } from "./siting";
+import { siteFor } from "./park";
+import { SitingKey } from "./SitingKey";
+import { inventory } from "../data/balances";
+
 import { Field, SubmitForm, Tag } from "../features/ui";
 export function LayerControls({
   l,
@@ -25,7 +31,18 @@ export function LayerControls({
   return (
     <div className="layers">
       {(
-        ["firms", "plots", "roads", "labels", "proposed", "confirmed"] as const
+        [
+          "firms",
+          "plots",
+          "roads",
+          "labels",
+          "areas",
+          "geography",
+          "recommendations",
+          "violations",
+          "proposed",
+          "confirmed",
+        ] as const
       ).map((k, i) => (
         <label key={k}>
           <input
@@ -39,6 +56,10 @@ export function LayerControls({
               "Parcels",
               "Corridors",
               "Labels",
+              "Areas",
+              "Geography",
+              "Siting recommendations",
+              "Siting violations",
               "Proposals",
               "Confirmed",
             ][i]
@@ -72,6 +93,8 @@ export function MapPanel({ compact = false }: { compact?: boolean }) {
     [show, setShow] = useState(false),
     [plot, setPlot] = useState<number | null>(null),
     [route, setRoute] = useState(""),
+    [focus, setFocus] = useState(""),
+    [direction, setDirection] = useState("Both"),
     [zoom, setZoom] = useState(1),
     [pan, setPan] = useState([0, 0]);
   const box = useRef<HTMLDivElement>(null),
@@ -79,18 +102,37 @@ export function MapPanel({ compact = false }: { compact?: boolean }) {
     touch = useRef(new Map<number, [number, number]>()),
     pinch = useRef(0),
     moved = useRef(false);
-  const [w, h] = bounds(state.plots);
+  const [w, h] = bounds();
   const vb = [
     (w - w / zoom) / 2 + pan[0],
     (h - h / zoom) / 2 + pan[1],
     w / zoom,
     h / zoom,
   ];
-  const c = state.companies.find((c) => c.plot_id === plot),
+  const filter = { company: focus, direction, context: true };
+  const displayed = visibleRoutes(state, layers, filter).filter(
+    (r) => routeLength(state, r) !== null,
+  );
+  const site = siteFor(plot),
+    c =
+      plot === null
+        ? undefined
+        : state.companies.find((c) => c.plot_id === plot),
     p = state.plots.find((p) => p.id === plot),
-    r = state.routes.find((x) => x.id === route);
+    r = displayed.find((x) => x.id === route);
   const adjust = (n: number) =>
     setZoom((z) => Math.max(0.7, Math.min(4, z * n)));
+  const target = state.companies.find((c) => c.id === focus);
+  const own = member?.company_id ?? (sample ? "C2" : "");
+  function choose(id: string) {
+    const company = state.companies.find((c) => c.id === id);
+    setFocus(id);
+    setDirection("Both");
+    setPlot(company?.plot_id ?? null);
+    setRoute("");
+    setZoom(1);
+    setPan([0, 0]);
+  }
   function move(e: PointerEvent<SVGSVGElement>) {
     if (!touch.current.has(e.pointerId)) return;
     touch.current.set(e.pointerId, [e.clientX, e.clientY]);
@@ -143,7 +185,66 @@ export function MapPanel({ compact = false }: { compact?: boolean }) {
           </button>
         )}
       </div>
-      {show && <LayerControls l={layers} set={setLayers} />}
+      {!compact && (
+        <div className="focusbar">
+          <select
+            aria-label="Focus company"
+            value={focus}
+            onChange={(e) => choose(e.target.value)}
+          >
+            <option value="">Entire park</option>
+            {state.companies.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.id} · {c.name}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Inspect route"
+            value={r?.id ?? ""}
+            onChange={(e) => {
+              setRoute(e.target.value);
+              setPlot(null);
+            }}
+          >
+            <option value="">Inspect route ({displayed.length})</option>
+            {displayed.map((item, i) => (
+              <option value={item.id} key={item.id}>
+                {i + 1} · {item.supplier} → {item.receiver} ·{" "}
+                {networks[item.kind][0]}
+              </option>
+            ))}
+          </select>
+          {own && (
+            <button onClick={() => choose(own)}>
+              Show my company{sample ? " · ITERUM (sample)" : ""}
+            </button>
+          )}
+          {focus && (
+            <select
+              aria-label="Flow direction"
+              value={direction}
+              onChange={(e) => {
+                setRoute("");
+                setDirection(e.target.value);
+              }}
+            >
+              {["Both", "Inputs", "Outputs"].map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+          )}
+        </div>
+      )}
+      {show && (
+        <LayerControls
+          l={layers}
+          set={(v) => {
+            setRoute("");
+            setLayers(v);
+          }}
+        />
+      )}
       <div className="mapbox">
         <svg
           aria-label="Interactive industrial park map"
@@ -162,6 +263,8 @@ export function MapPanel({ compact = false }: { compact?: boolean }) {
           <Scene
             state={state}
             layers={layers}
+            filter={filter}
+            activeRoute={r?.id}
             selected={plot}
             onPlot={(id) => {
               if (!moved.current) {
@@ -222,11 +325,56 @@ export function MapPanel({ compact = false }: { compact?: boolean }) {
           Available
         </span>
         <span className="mono">
-          {state.settings[0]?.plot_metres
-            ? state.settings[0].plot_metres + " m / parcel"
-            : "Hypothetical scale"}
+          {sites.length} plots · {totalArea.toFixed(1)} ha · S {counts.S} · M{" "}
+          {counts.M} · L {counts.L}
         </span>
       </div>
+      {!compact && (
+        <div className="network-key">
+          {Object.entries(networks)
+            .filter(([k]) => layers.kinds.includes(k as Kind))
+            .map(([k, [n, color]]) => (
+              <span key={k}>
+                <i
+                  style={{
+                    borderTop:
+                      "3px " +
+                      (k === "solid" ? "dashed" : "solid") +
+                      " " +
+                      color,
+                  }}
+                />
+                {n}
+              </span>
+            ))}
+        </div>
+      )}
+      {target && (
+        <details className="inspect">
+          <summary>{target.name} · agreements and balances</summary>
+          {!target.plot_id && <p>Location unassigned</p>}
+          {state.exchanges
+            .filter(
+              (e) =>
+                (e.supplier === focus && direction !== "Inputs") ||
+                (e.receiver === focus && direction !== "Outputs"),
+            )
+            .map((e) => (
+              <p key={e.id}>
+                {e.supplier} → {e.receiver} · {e.resource} · {e.quantity ?? "?"}{" "}
+                {e.unit} · {e.status}
+              </p>
+            ))}
+          {inventory(state, focus).map(({ p, available }) => (
+            <p key={p.id}>
+              Available · {p.resource} · {available ?? "Unknown"} {p.unit}
+            </p>
+          ))}
+          <Link to={"/companies/" + focus}>View profile</Link> ·{" "}
+          <Link to="/agreements">Agreements</Link> ·{" "}
+          <Link to="/balances">Balances</Link>
+        </details>
+      )}
       {(r || p) && (
         <div className="inspect">
           <div className="spread">
@@ -246,8 +394,20 @@ export function MapPanel({ compact = false }: { compact?: boolean }) {
             <>
               <p>
                 {r.supplier} → {r.receiver} · {r.status} ·{" "}
-                {metres(state, r)?.toFixed(0) ?? "Unknown"} m
+                {routeLength(state, r)?.toFixed(0) ?? "Unknown"} map units
               </p>
+              {state.exchanges
+                .filter((e) =>
+                  state.route_links.some(
+                    (k) => k.route_id === r.id && k.exchange_id === e.id,
+                  ),
+                )
+                .map((e) => (
+                  <p key={e.id}>
+                    {e.resource} · {e.quantity ?? "?"} {e.unit} · Agreement:{" "}
+                    {e.status}
+                  </p>
+                ))}
               <Link to={"/infrastructure?route=" + r.id}>
                 Inspect infrastructure
               </Link>
@@ -255,8 +415,16 @@ export function MapPanel({ compact = false }: { compact?: boolean }) {
           ) : (
             <>
               <p>
-                Plot ({p?.row_no}, {p?.col_no}) {c && " · " + c.activity}
+                {site?.label} · {site?.size} · {site?.area.toFixed(1)} ha ·{" "}
+                {site?.zone} {c && " · " + c.activity}
               </p>
+              {site &&
+                c &&
+                warnings(c.id, site).map((message) => (
+                  <p key={message} className="warning">
+                    {message}
+                  </p>
+                ))}
               {c ? (
                 <Link to={"/companies/" + c.id}>Company profile</Link>
               ) : (
@@ -265,22 +433,13 @@ export function MapPanel({ compact = false }: { compact?: boolean }) {
                 !sample && (
                   <SubmitForm
                     label="Assign my company here"
-                    action={() => {
-                      if (
-                        !confirm(
-                          "Confirm location change? Connected routes will require review.",
-                        )
-                      )
-                        throw Error("Cancelled");
-                      return rpc("claim_plot", {
-                        company: member.company_id,
-                        plot,
-                      });
-                    }}
+                    key={plot}
+                    action={(f) => claim(member.company_id!, plot, f)}
                   >
                     <Field label="Assignment">
                       <Tag>{member.company_id}</Tag>
                     </Field>
+                    <Assignment company={member.company_id} plot={plot} />
                   </SubmitForm>
                 )
               )}
@@ -288,6 +447,7 @@ export function MapPanel({ compact = false }: { compact?: boolean }) {
           )}
         </div>
       )}
+      {!compact && layers.recommendations && <SitingKey />}
       {!compact && (
         <div className="panelfoot">
           <Link
@@ -295,7 +455,11 @@ export function MapPanel({ compact = false }: { compact?: boolean }) {
               "/export?view=" +
               encodeURIComponent(vb.join(" ")) +
               "&layers=" +
-              encodeURIComponent(JSON.stringify(layers))
+              encodeURIComponent(JSON.stringify(layers)) +
+              "&company=" +
+              encodeURIComponent(focus) +
+              "&direction=" +
+              direction
             }
           >
             Export current view

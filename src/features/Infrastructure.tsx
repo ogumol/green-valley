@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { usePark } from "../data/store";
 import { rpc } from "../data/client";
 import { networks, quantity, type Route } from "../data/model";
-import { metres } from "../map/geometry";
+import { routeLength } from "../map/geometry";
 import { Heading, Field, SubmitForm, Tag, Empty, val, num } from "./ui";
 function Editor({ route }: { route?: Route }) {
   const { state, member } = usePark(),
@@ -30,10 +30,16 @@ function Editor({ route }: { route?: Route }) {
           : [];
         if (
           points.some(
-            (p) => p.length !== 2 || p.some((x) => !Number.isInteger(x)),
+            (p) =>
+              p.length !== 2 ||
+              p[0] < 0 ||
+              p[0] > 1 ||
+              p[1] < 0 ||
+              p[1] > 2 ||
+              p.some((x) => !Number.isInteger(x)),
           )
         )
-          throw Error("Use integer corridor nodes, for example 1,2;3,2.");
+          throw Error("Use integer corridor nodes, for example 0,1;1,1.");
         return rpc("save_route", {
           agreement: val(f, "agreement"),
           network: val(f, "kind"),
@@ -83,10 +89,10 @@ function Editor({ route }: { route?: Route }) {
           defaultValue={route?.capacity ?? ""}
         />
       </Field>
-      <Field label="Intermediate corridor nodes (column,row from 0)">
+      <Field label="Via junctions (west 0 or east 1, north 0 / middle 1 / south 2)">
         <input
           name="points"
-          placeholder="1,2;3,2"
+          placeholder="0,1;1,1"
           defaultValue={route?.waypoints.map((p) => p.join(",")).join(";")}
         />
       </Field>
@@ -168,7 +174,7 @@ export function Infrastructure() {
                 </summary>
                 <p>
                   Capacity · {quantity(r.capacity, r.unit)} · Length ·{" "}
-                  {metres(state, r)?.toFixed(1) ?? "Unknown"} m
+                  {routeLength(state, r)?.toFixed(1) ?? "Unknown"} map units
                 </p>
                 {state.exchanges
                   .filter((e) =>

@@ -57,7 +57,14 @@ export function Provider({
       } = await db.auth.getSession();
       const m = session ? await rpc<Membership[]>("my_membership") : [];
       if (ticket !== serial.current) return;
-      setState(Object.fromEntries(items) as State);
+      const next = Object.fromEntries(items) as State;
+      if (
+        !next.settings[0]?.official_layout ||
+        next.plots.length !== 17 ||
+        next.plots.some((p, i) => p.id !== i + 101)
+      )
+        throw Error("Layout transition");
+      setState(next);
       setMember(m[0] ?? null);
       setSigned(!!session);
       setError("");

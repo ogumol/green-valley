@@ -1,15 +1,16 @@
-# Nuevo mapa de Green Valley
+# Plano oficial de Green Valley v2
 
-## Alcance pendiente de confirmar
+La [referencia de la profesora](assets/official-industrial-park-reference.png) sustituye la cuadrícula de 25 parcelas, su escala y la antigua leyenda. El PNG se conserva en documentación y no se incluye en dist. Antes de hacer público el repositorio actualizado, verificar permiso de redistribución de la imagen.
 
-Las secciones siguientes reproducen los requisitos originales de mapa, redes y exportación. Parte ya existe en v0.8.1. No se encontró una imagen de referencia del nuevo diseño ni una especificación visual posterior en los materiales disponibles. Las capturas de pruebas corresponden a la interfaz anterior. Solicitar el original y confirmar que puede publicarse antes de añadirlo al repositorio público. Si es privado, registrar únicamente una ubicación acordada en el NAS.
+El catálogo `src/map/park.ts` usa las hectáreas rotuladas y calcula la superficie y las tallas. Las coordenadas SVG de 900 × 630 solo representan el plano. L1 a L17 corresponden a claves nuevas de 101 a 117. No hay conversión automática desde las antiguas.
 
-## Dónde retomar
+La leyenda distingue camión discontinuo marrón, calor superior a 90 °C rojo, calor de 30 a 40 °C naranja, agua limpia o regenerada azul, aguas residuales ocre, CO₂ gris y biogás verde. Permanecen la electricidad y el calor sin temperatura declarada. Las flechas muestran el sentido del transporte. Las líneas más gruesas representan infraestructura confirmada.
 
-- src/map/MapPanel.tsx gestiona encuadre, eventos, selección y capas. Scene.tsx dibuja parcelas y rutas. Building.tsx aporta los símbolos industriales.
-- src/map/geometry.ts calcula centros, esquinas y corredores. corridor avanza primero en X y luego en Y. routePoints incorpora puntos intermedios y desplazamientos. metres utiliza la escala configurada.
-- src/features/Infrastructure.tsx edita redes. Export.tsx genera las imágenes. src/data/model.ts y demo.ts definen estructuras y ejemplos. Revisar tests/domain.test.ts, tests/database.test.ts y tests/browser/park.spec.ts.
-- Preservar datos existentes, navegación por teclado, móvil, privacidad, consistencia entre vista y descarga y separación entre muestra y producción.
+Consulta [ubicación](SITING_RULES.md), [rutas](INFRASTRUCTURE_ROUTING.md) y [transición](MIGRATION_V2.md). En la muestra, ITERUM ocupa L15 y A4 en L2 ilustra una excepción. El control de empresa permite consultar entradas, salidas y balances. En móvil se puede ampliar el plano y seleccionar una ruta por nombre.
+
+## Especificación histórica de v0.8.1
+
+Se conserva como antecedente. En caso de contradicción prevalece el plano oficial anterior.
 
 ## 7. Mapa interactivo del parque
 

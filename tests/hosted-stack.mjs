@@ -126,14 +126,23 @@ assert.ok((await anon.rpc("student_directory")).error);
 assert.ok(
   (await alice.client.rpc("claim_plot", { company: "C2", plot: 3 })).error,
 );
+const team = [bob];
+for (let i = 2; i <= 4; i++)
+  team.push(await signIn("iterum" + i + "@example.invalid", "C2"));
+assert.equal(new Set(team.map((t) => t.id)).size, 4);
+sql("select private.switch_layout(true)");
 const claims = await Promise.all(
   [alice, bob].map(({ client }, i) =>
-    client.rpc("claim_plot", { company: ["A1", "C2"][i], plot: 1 }),
+    client.rpc("assign_site", {
+      company: ["A1", "C2"][i],
+      plot: 110,
+      reason: "",
+    }),
   ),
 );
 assert.equal(claims.filter((c) => !c.error).length, 1);
 assert.equal(
-  (await anon.from("companies").select("id").eq("plot_id", 1)).data.length,
+  (await anon.from("companies").select("id").eq("plot_id", 110)).data.length,
   1,
 );
 const persisted = browser();
@@ -247,6 +256,182 @@ assert.equal(
     .data.status,
   "Confirmed",
 );
+// All four sessions predate activation. Check shared state and cross-company boundaries.
+const ok = async (promise) => {
+  const { data, error } = await promise;
+  assert.equal(error, null);
+  return data;
+};
+const shared = async (table, columns) => {
+  const snapshots = await Promise.all(
+    team.map(({ client }) =>
+      ok(client.from(table).select(columns).order("id")),
+    ),
+  );
+  for (const rows of snapshots) assert.deepEqual(rows, snapshots[0]);
+  return snapshots[0];
+};
+const events = [];
+const channels = [];
+for (const { client } of team) {
+  const membership = await ok(client.rpc("my_membership"));
+  assert.equal(membership[0].company_id, "C2");
+  assert.equal(membership[0].role, "company_admin");
+  assert.ok(
+    (await client.rpc("assign_site", { company: "A1", plot: 107, reason: "" }))
+      .error,
+  );
+  assert.ok(
+    (
+      await client.rpc("approve", {
+        agreement: deal.data,
+        party: "A1",
+        expected: 1,
+      })
+    ).error,
+  );
+  assert.ok(
+    (
+      await client.rpc("manage_student", {
+        address: "fictional-b@example.invalid",
+        company: "C2",
+        new_role: "park_admin",
+        display: "",
+        enabled: true,
+        replace_existing: true,
+      })
+    ).error,
+  );
+  let notify;
+  events.push(
+    new Promise((resolve) => {
+      notify = resolve;
+    }),
+  );
+  const ch = client.channel("iterum-sync");
+  channels.push(ch);
+  await Promise.race([
+    new Promise((resolve) =>
+      ch
+        .on("system", {}, ({ extension, status }) => {
+          if (extension === "postgres_changes" && status === "ok") resolve();
+        })
+        .on(
+          "postgres_changes",
+          { event: "UPDATE", schema: "public", table: "revisions" },
+          () => notify(),
+        )
+        .subscribe(),
+    ),
+    delay(30000).then(() => {
+      throw Error("ITERUM subscription timeout");
+    }),
+  ]);
+}
+await ok(
+  bob.client.rpc("assign_site", { company: "C2", plot: 115, reason: "" }),
+);
+await Promise.race([
+  Promise.all(events),
+  delay(15000).then(() => {
+    throw Error("ITERUM replication missing");
+  }),
+]);
+await Promise.all(
+  team.map(({ client }, i) => client.removeChannel(channels[i])),
+);
+assert.equal(
+  (await shared("companies", "id,plot_id")).find((c) => c.id === "C2").plot_id,
+  115,
+);
+assert.ok(
+  (
+    await bob.client.rpc("assign_site", {
+      company: "C2",
+      plot: 101,
+      reason: "  ",
+    })
+  ).error,
+);
+await ok(
+  bob.client.rpc("assign_site", {
+    company: "C2",
+    plot: 101,
+    reason: "Pump and odour control",
+  }),
+);
+const save = (client, kind, i, id) =>
+  client.rpc("save_post", {
+    company: "C2",
+    payload: { ...postPayload, kind, title: "Synthetic " + kind + " " + i },
+    ...(id ? { post: id } : {}),
+  });
+const postPayload = {
+  resource: "Thermal energy",
+  unit: "MWh/year",
+  quantity: 20,
+  basis: "assumed",
+};
+for (const kind of ["Offer", "Request"]) {
+  const ids = await Promise.all(
+    team.map(({ client }, i) => ok(save(client, kind, i))),
+  );
+  assert.equal(new Set(ids).size, 4);
+  for (const [i, { client }] of team.entries()) {
+    await ok(save(client, kind, i + 4, ids[(i + 1) % 4]));
+    assert.ok((await save(client, kind, i, post.data)).error);
+  }
+}
+const propose = (client, args = {}) =>
+  client.rpc("negotiate", {
+    offer: post.data,
+    buyer: "C2",
+    amount: 1,
+    conditions: "Test terms",
+    ...args,
+  });
+for (const [i, { client }] of team.entries()) {
+  const agreement = await ok(propose(client));
+  const edits = await Promise.all(
+    [client, team[(i + 1) % 4].client].map((c) =>
+      propose(c, { agreement, expected: 1 }),
+    ),
+  );
+  assert.equal(edits.filter((x) => !x.error).length, 1);
+  await ok(client.rpc("approve", { agreement, party: "C2", expected: 2 }));
+  await ok(
+    alice.client.rpc("approve", { agreement, party: "A1", expected: 2 }),
+  );
+}
+await ok(
+  bob.client.rpc("save_route", {
+    agreement: deal.data,
+    network: "high_heat",
+    points: [[0, 1]],
+    max_flow: 10,
+    notes: "Test",
+    details: {},
+  }),
+);
+assert.equal((await shared("routes", "id,kind,waypoints")).length, 1);
+assert.equal(
+  (await shared("exchanges", "id,status,quantity")).filter(
+    (e) => e.status === "Confirmed",
+  ).length,
+  5,
+);
+await shared("posts", "id,company_id,quantity,unit");
+await shared("ledger", "id,quantity,unit");
+sql("select private.switch_layout(false);select private.switch_layout(true)");
+assert.equal(
+  (await shared("companies", "id,plot_id")).find((c) => c.id === "C2").plot_id,
+  101,
+);
+for (const { client } of team)
+  assert.equal((await ok(client.rpc("my_membership")))[0].company_id, "C2");
+console.log(
+  "ITERUM four independent sessions, Realtime, permissions, concurrent edits and recovery passed",
+);
 const expEmail = "fictional-expired@example.invalid";
 await provision(expEmail, "B2");
 const expired = await tokenFor(expEmail);
@@ -262,7 +447,13 @@ assert.ok(
 sql("update private.members set active=false where user_id='" + alice.id + "'");
 assert.deepEqual((await alice.client.rpc("my_membership")).data, []);
 assert.ok(
-  (await alice.client.rpc("claim_plot", { company: "A1", plot: 2 })).error,
+  (
+    await alice.client.rpc("assign_site", {
+      company: "A1",
+      plot: 102,
+      reason: "",
+    })
+  ).error,
 );
 // The local mail catcher prevents external delivery, including during provisioning.
 const importRow = {

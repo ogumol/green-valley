@@ -1,3 +1,5 @@
+> For the v2 candidate read [layout activation and recovery](MIGRATION_V2.md) first. Legacy parcel pitch applies only to the 25-plot version. The v2 client requires the official layout.
+
 # Database and authorization
 Public SELECT policies expose companies, plots, settings, publications, visible comments, exchanges, routes, route links and annual observations. Private membership is keyed by the Auth UUID. Emails live in Supabase Auth and temporary enrollment records. Memberships, audit events, rate counters, reports, approval identities and previous terms are private. Public tables do not contain student emails. Moderators must also review free-text content.
 

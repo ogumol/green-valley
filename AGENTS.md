@@ -1,6 +1,10 @@
 Use pnpm, TypeScript strict mode and numbered PostgreSQL migrations. Run pnpm check before merging. Changes to permissions require database regression tests. Never commit a real student roster or service credential. Demo data must be explicitly hypothetical.
 
 
+## Candidato v2
+
+Antes de trabajar en la rama del mapa, consulta docs/MIGRATION_V2.md y docs/DELEGACIONES.md. La migración inicia en modo anterior. Nunca actives ni publiques sin autorización expresa. Conserva los permisos de asignación, las pruebas de reversión y los datos sintéticos. No incluyas el PNG de referencia en el frontend.
+
 ## Continuidad en el Mac mini M4
 
 - Lee docs/TRASPASO.md, docs/ESTADO.md, docs/DECISIONES.md y docs/HOJA_DE_RUTA.md. Para el mapa, consulta docs/MAPA.md antes de cambiar geometría o estilos. Mantén en inglés el texto de la aplicación.

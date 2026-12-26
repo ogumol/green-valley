@@ -56,13 +56,15 @@ export type Exchange = {
   reserved: boolean;
 };
 export const networks = {
-  water: ["Reclaimed water", "#1283af"],
-  wastewater: ["Wastewater", "#9c664b"],
-  heat: ["Heat network", "#ce543f"],
-  gas: ["Gas / biogas", "#a87808"],
+  water: ["Clean / reclaimed water", "#1787bd"],
+  wastewater: ["Wastewater", "#80642f"],
+  high_heat: ["Heat above 90 °C", "#db303f"],
+  low_heat: ["Heat 30–40 °C", "#e27700"],
+  co2: ["CO₂", "#687577"],
+  gas: ["Biogas", "#598a21"],
+  solid: ["Material by truck", "#985322"],
+  heat: ["Heat · unspecified", "#a53461"],
   electric: ["Electricity", "#8055a5"],
-  co2: ["Carbon dioxide", "#637780"],
-  solid: ["Solid transport", "#3b8054"],
 } as const;
 export type Kind = keyof typeof networks;
 export type Route = {
@@ -100,7 +102,7 @@ export type State = {
   routes: Route[];
   route_links: { route_id: string; exchange_id: string }[];
   ledger: Flow[];
-  settings: { plot_metres: number | null }[];
+  settings: { plot_metres: number | null; official_layout: boolean }[];
 };
 export type Membership = { role: string; company_id: string | null };
 export const empty: State = {

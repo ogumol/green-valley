@@ -348,9 +348,8 @@ small {
   height: clamp(285px, 28vw, 440px);
 }
 .maptools {
-  position: absolute;
-  bottom: 10px;
-  right: 10px;
+  justify-content: flex-end;
+  background: var(--panel);
   display: flex;
   box-shadow: 0 1px 5px #163c3433;
 }
@@ -787,5 +786,69 @@ footer {
   }
   .actions {
     gap: 4px;
+  }
+}
+.focusbar,
+.network-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+  padding: 0.8rem 1rem;
+}
+.focusbar select {
+  width: auto;
+  max-width: 100%;
+}
+.network-key {
+  font-size: 0.8rem;
+  gap: 0.55rem 1rem;
+}
+.network-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.network-key i {
+  width: 24px;
+}
+.siting-key {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+  padding: 1rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.88rem;
+}
+.siting-key p {
+  margin: 0.35rem 0 0;
+}
+.siting-key > p {
+  grid-column: 1/-1;
+}
+.map-panel .warning,
+.form .warning {
+  border-left: 4px solid #c73835;
+  padding: 0.5rem 0.75rem;
+}
+.map-panel:fullscreen {
+  overflow: auto;
+}
+@media (max-width: 650px) {
+  .map-panel .mapbox > svg {
+    height: auto;
+    aspect-ratio: 10/7;
+  }
+  .focusbar > * {
+    flex: 1 1 100%;
+  }
+  .maptools button {
+    min-width: 42px;
+    min-height: 42px;
+  }
+}
+@media (max-width: 750px) {
+  .siting-key {
+    grid-template-columns: 1fr;
   }
 }

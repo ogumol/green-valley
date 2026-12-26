@@ -1,7 +1,14 @@
 import { networks, type State, type Kind } from "../data/model";
-import { bounds, center, routePoints, stepX, stepY, margin } from "./geometry";
+import { accesses, serviceEdges, bounds, routePoints } from "./geometry";
+import { Landscape } from "./Landscape";
+import { sites } from "./park";
+import { warnings } from "./siting";
 import { Building } from "./Building";
 export type Layers = {
+  areas: boolean;
+  geography: boolean;
+  recommendations: boolean;
+  violations: boolean;
   plots: boolean;
   firms: boolean;
   labels: boolean;
@@ -11,6 +18,10 @@ export type Layers = {
   kinds: Kind[];
 };
 export const initialLayers: Layers = {
+  areas: true,
+  geography: true,
+  recommendations: true,
+  violations: true,
   plots: true,
   firms: true,
   labels: true,
@@ -45,21 +56,21 @@ export function Scene({
   layers: l,
   filter: f = allCompanies,
   selected,
+  activeRoute,
   onPlot,
   onRoute,
   transparent = false,
-  amounts = false,
 }: {
   state: State;
   layers: Layers;
   filter?: MapFilter;
   selected?: number | null;
+  activeRoute?: string;
   onPlot?: (x: number) => void;
   onRoute?: (x: string) => void;
   transparent?: boolean;
-  amounts?: boolean;
 }) {
-  const [w, h] = bounds(s.plots),
+  const [w, h] = bounds(),
     routes = visibleRoutes(s, l, f);
   const shown = new Set([
     f.company,
@@ -71,9 +82,6 @@ export function Scene({
         <pattern id="grid" width="9" height="9" patternUnits="userSpaceOnUse">
           <circle cx="2" cy="2" r=".75" fill="#9baa96" />
         </pattern>
-        <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse">
-          <path d="M0 7L7 0" stroke="#cfdbbf" strokeWidth="1" />
-        </pattern>
         {Object.entries(networks).map(([k, [, c]]) => (
           <marker
             key={k}
@@ -81,8 +89,8 @@ export function Scene({
             viewBox="0 0 6 6"
             refX="5"
             refY="3"
-            markerWidth="4"
-            markerHeight="4"
+            markerWidth="5"
+            markerHeight="5"
             orient="auto"
           >
             <path d="M0 0L6 3L0 6z" fill={c} />
@@ -95,56 +103,35 @@ export function Scene({
           <rect width={w} height={h} fill="url(#grid)" opacity=".55" />
         </>
       )}
+      <Landscape roads={l.roads} geography={l.geography} />
       {l.roads && (
-        <g fill="none" stroke="#c1c8b7">
-          {["wide", "narrow", "middle"].map((style, i) => (
-            <g
-              key={style}
-              stroke={["#b8c2b0", "#d9ddcf", "#f9f9ee"][i]}
-              strokeWidth={[13, 11, 1][i]}
-              strokeDasharray={i === 2 ? "5 5" : undefined}
-            >
-              {Array.from(
-                { length: Math.round((w - 2 * margin) / stepX) + 1 },
-                (_, x) => (
-                  <path
-                    key={x}
-                    d={`M${margin + x * stepX} ${margin}V${h - margin}`}
-                  />
-                ),
-              )}
-              {Array.from(
-                { length: Math.round((h - 2 * margin) / stepY) + 1 },
-                (_, y) => (
-                  <path
-                    key={y}
-                    d={`M${margin} ${margin + y * stepY}H${w - margin}`}
-                  />
-                ),
-              )}
-            </g>
+        <g stroke="#98b09d" strokeWidth="2" fill="none">
+          {[...accesses, ...serviceEdges].map(([[x, y], [a, b]], i) => (
+            <path key={i} d={"M" + x + " " + y + "L" + a + " " + b} />
           ))}
         </g>
       )}
-      {s.plots.map((p) => {
-        const [x, y] = center(p);
+      {sites.map((p) => {
         const co = s.companies.find((c) => c.plot_id === p.id);
         const c =
           co && (!f.company || f.context || shown.has(co.id)) ? co : null;
+        const title =
+          "Plot " +
+          p.label +
+          " · " +
+          (c?.name ?? (co ? "Occupied" : "Available"));
+        const issues = l.violations && c ? warnings(c.id, p) : [];
+        const active = selected === p.id || c?.id === f.company;
+        const mid = p.w / 2;
         return (
           <g
+            opacity={co && f.company && !shown.has(co.id) ? 0.4 : 1}
             key={p.id}
-            transform={`translate(${x} ${y})`}
+            transform={`translate(${p.x} ${p.y})`}
             onClick={() => onPlot?.(p.id)}
             role={onPlot ? "button" : undefined}
             tabIndex={onPlot ? 0 : undefined}
-            aria-label={
-              "Plot " +
-              p.row_no +
-              "," +
-              p.col_no +
-              (c ? " · " + c.name : " · available")
-            }
+            aria-label={title}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
@@ -153,35 +140,84 @@ export function Scene({
             }}
           >
             <title>
-              {c?.name ?? "Available"} · Plot ({p.row_no},{p.col_no})
+              {title} · {p.area.toFixed(1)} ha · {p.zone}
             </title>
             {l.plots && (
-              <>
-                <rect
-                  x="-46"
-                  y="-30"
-                  width="92"
-                  height="60"
-                  rx="3"
-                  stroke={
-                    selected === p.id ? "#087156" : c ? "#a1af9a" : "#b7c5aa"
-                  }
-                  strokeWidth={selected === p.id ? 3 : 1}
-                  fill={c ? "#d7dfcd" : "url(#hatch)"}
-                />
-                {!c && <path d="M-4 0h8M0 -4v8" stroke="#9eac90" />}
-              </>
+              <rect
+                width={p.w}
+                height={p.h}
+                rx="4"
+                fill={active ? "#c3ead9" : co ? "#d3e2d4" : "#fafcf3"}
+                stroke={
+                  issues.length
+                    ? "#b32927"
+                    : active
+                      ? "#006649"
+                      : co
+                        ? "#75a18b"
+                        : "#a1b99d"
+                }
+                strokeWidth={active || issues.length ? 3 : 1}
+              />
             )}
-            {c && l.firms && <Building code={c.id} />}
-            {l.labels && (
-              <text
-                x="-41"
-                y={c ? -17 : 23}
-                fill="#405848"
-                fontSize="8.5"
-                fontWeight="bold"
+            {(l.labels || l.areas || l.recommendations) && (
+              <g fill="#183f36">
+                {l.labels && (
+                  <text x="6" y="16" fontSize="13" fontWeight="bold">
+                    {p.label}
+                  </text>
+                )}
+                {l.areas && (
+                  <text x={p.w - 5} y="16" textAnchor="end" fontSize="10.5">
+                    {p.size} · {p.area.toFixed(1)} ha
+                  </text>
+                )}
+                {l.recommendations && (
+                  <text
+                    x={mid}
+                    textAnchor="middle"
+                    y={p.h - 7}
+                    fontSize="10.5"
+                    fontWeight="bold"
+                    fill="#41692e"
+                  >
+                    {p.zone}
+                  </text>
+                )}
+              </g>
+            )}
+            {issues.length > 0 && (
+              <g transform={`translate(${p.w - 13} 32)`}>
+                <title>{issues.join(" ")}</title>
+                <circle r="9" fill="#b32927" />
+                <text y="5" textAnchor="middle" fill="white" fontWeight="bold">
+                  !
+                </text>
+              </g>
+            )}
+            {l.firms && c && (
+              <g
+                transform={`translate(${mid} ${p.h / 2 - 6}) scale(${Math.min(1, (p.h - 53) / 44)})`}
               >
-                {c?.id ?? p.row_no + "." + p.col_no}
+                <Building code={c.id} />
+              </g>
+            )}
+            {(l.labels || l.firms) && (
+              <text
+                x={mid}
+                textAnchor="middle"
+                y={c && l.firms ? p.h - 22 : p.h / 2 + 4}
+                fontWeight="bold"
+                fontSize="12"
+                fill="#164b40"
+              >
+                {c && l.firms
+                  ? c.id
+                  : l.labels
+                    ? co
+                      ? "Occupied"
+                      : "Available"
+                    : ""}
               </text>
             )}
           </g>
@@ -194,60 +230,54 @@ export function Scene({
           c = networks[r.kind][1];
         return (
           <g
+            opacity={activeRoute && activeRoute !== r.id ? 0.16 : 1}
             key={r.id}
             onClick={() => onRoute?.(r.id)}
             style={{ cursor: onRoute ? "pointer" : undefined }}
           >
             <title>
-              {networks[r.kind][0]} · {r.supplier} → {r.receiver} · {r.status}
+              {s.exchanges
+                .filter((e) =>
+                  s.route_links.some(
+                    (k) => k.route_id === r.id && k.exchange_id === e.id,
+                  ),
+                )
+                .map(
+                  (e) => e.resource + " " + (e.quantity ?? "?") + " " + e.unit,
+                )
+                .join(", ")}{" "}
+              · {networks[r.kind][0]} · {r.supplier} → {r.receiver} · {r.status}
             </title>
             <polyline
               points={p}
               stroke="transparent"
-              strokeWidth="7"
+              strokeWidth="3"
               fill="none"
             />
             <polyline
               points={p}
               stroke={c}
-              strokeWidth={r.status === "Confirmed" ? 2.8 : 1.75}
-              strokeDasharray={
-                r.kind === "solid"
-                  ? "5 3"
-                  : r.status === "Confirmed"
-                    ? undefined
-                    : "7 2"
+              strokeWidth={
+                activeRoute === r.id ? 2.6 : r.status === "Confirmed" ? 2 : 1.35
               }
+              strokeDasharray={r.kind === "solid" ? "5 3" : undefined}
               strokeLinejoin="round"
               fill="none"
               markerEnd={"url(#tip-" + r.kind + ")"}
               pointerEvents="none"
             />
-            {r.kind === "heat" && r.technical.return === "Yes" && (
+            {r.kind.endsWith("heat") && r.technical.return === "Yes" && (
               <polyline
-                points={p}
-                transform="translate(2 2)"
+                points={[...pts]
+                  .reverse()
+                  .map(([x, y]) => [x + 1, y + 1].join(","))
+                  .join(" ")}
+                markerEnd={"url(#tip-" + r.kind + ")"}
                 stroke={c}
                 opacity=".7"
                 strokeWidth="1"
                 fill="none"
               />
-            )}
-            {amounts && (
-              <text x={pts[1][0]} y={pts[1][1] - 3} fontSize="8" fill="#263c34">
-                {s.exchanges
-                  .filter((e) =>
-                    s.route_links.some(
-                      (k) => k.route_id === r.id && k.exchange_id === e.id,
-                    ),
-                  )
-                  .map((e) =>
-                    e.quantity === null
-                      ? "? " + e.unit
-                      : e.quantity + " " + e.unit,
-                  )
-                  .join(" / ")}
-              </text>
             )}
           </g>
         );

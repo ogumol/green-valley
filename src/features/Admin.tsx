@@ -3,7 +3,7 @@ import { useEffect, useState, useCallback } from "react";
 import { usePark } from "../data/store";
 import { db, rpc } from "../data/client";
 import { parseStudents, type Student } from "../data/csv";
-import { Heading, Field, SubmitForm, val, num, Empty } from "./ui";
+import { Heading, Field, SubmitForm, val, Empty } from "./ui";
 export function CompanyFields({ company }: { company?: string }) {
   const { state } = usePark();
   const c = state.companies.find((c) => c.id === company);
@@ -262,21 +262,7 @@ export function Admin() {
         <summary>Companies & map settings</summary>
         <CompanyFields />
         <ParkOperations />
-        <SubmitForm
-          label="Save plot dimensions"
-          action={(f) => rpc("set_plot_scale", { metres: num(f, "scale") })}
-        >
-          <Field label="Square parcel pitch in metres">
-            <input
-              type="number"
-              step="any"
-              name="scale"
-              min="1"
-              max="10000"
-              defaultValue={state.settings[0]?.plot_metres ?? ""}
-            />
-          </Field>
-        </SubmitForm>
+        <p>Official plot areas are fixed. Map distances are schematic.</p>
       </details>
       <details className="panel pad">
         <summary>Marketplace moderation ({reports.length})</summary>

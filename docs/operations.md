@@ -1,3 +1,5 @@
+> For the v2 candidate read [layout activation and recovery](MIGRATION_V2.md) first. Legacy parcel pitch applies only to the 25-plot version. The v2 client requires the official layout.
+
 # Operating Green Valley
 ## Deployment
 The checkout is a Vite static site with base /green-valley/ and hash routing. GitHub Actions checks branches and publishes passing main builds with Pages Actions. Set repository variables VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY. Build-time values are public. Keep SMTP and Auth administrative credentials in Supabase. Use a feature branch, run pnpm check and pnpm e2e, then merge and verify the site.

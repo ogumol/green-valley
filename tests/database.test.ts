@@ -154,5 +154,93 @@ describe.sequential(
         ).rows[0],
       ).toEqual({ supplier_ok: false, receiver_ok: false });
     });
+    it("stages, activates and restores locations without changing agreements", async () => {
+      await actor(admin);
+      await expect(q("select private.switch_layout(true)")).rejects.toThrow();
+      await expect(
+        q("select public.assign_site('A1',101,'')"),
+      ).rejects.toThrow();
+      const agreements = async () =>
+        (await q("select * from public.exchanges order by id")).rows;
+      await actor(a);
+      const routeId = (
+        await q(
+          "select public.save_route((select id from public.exchanges limit 1),'heat','[[4,4]]',100,'test','{}') as id",
+        )
+      ).rows[0].id;
+      const routeState = async () =>
+        (
+          await q("select kind,waypoints from public.routes where id=$1", [
+            routeId,
+          ])
+        ).rows[0];
+      const before = await agreements();
+      expect(before.length).toBeGreaterThan(0);
+      await db.exec(
+        "reset role; select private.switch_layout(true); set role anon",
+      );
+      expect((await q("select id from public.plots order by id")).rows).toEqual(
+        Array.from({ length: 17 }, (_, i) => ({ id: i + 101 })),
+      );
+      expect(
+        (await q("select id from public.companies where plot_id is not null"))
+          .rows,
+      ).toEqual([]);
+      await expect(q("select * from private.location_log")).rejects.toThrow();
+      await actor(a);
+      await expect(q("select public.claim_plot('A1',1)")).rejects.toThrow();
+      await expect(q("select public.assign_site('A1',1,'')")).rejects.toThrow();
+      await expect(
+        q("select public.assign_site('C2',110,'')"),
+      ).rejects.toThrow();
+      await q("select public.assign_site('A1',110,'')");
+      expect(await routeState()).toEqual({ kind: "heat", waypoints: [] });
+      const changeRoute = (points: string) =>
+        q(
+          "select public.save_route((select exchange_id from public.route_links where route_id=$1),'high_heat',$2::jsonb,100,'test','{}',$1,(select version from public.routes where id=$1))",
+          [routeId, points],
+        );
+      await expect(changeRoute("[[4,4]]")).rejects.toThrow();
+      await changeRoute("[[0,1]]");
+      await actor(b);
+      await expect(
+        q("select public.assign_site('C2',110,'')"),
+      ).rejects.toThrow();
+      await expect(
+        q("select public.assign_site('C2',101,E' \\t')"),
+      ).rejects.toThrow();
+      await q("select public.assign_site('C2',101,'Filter and pump')");
+      await actor(admin);
+      for (const company of ["C3", "B2", "A4"])
+        await expect(
+          q("select public.assign_site($1,102,'')", [company]),
+        ).rejects.toThrow();
+      await q("select public.assign_site('C2',115,'')");
+      await q("select public.assign_site('C3',107,'')");
+      await expect(q("select * from private.location_log")).rejects.toThrow();
+      expect(await agreements()).toEqual(before);
+      await db.exec("reset role");
+      expect(
+        (
+          await q(
+            "select reason from private.location_log where company='C2' and plot=101",
+          )
+        ).rows,
+      ).toEqual([{ reason: "Filter and pump" }]);
+      await db.exec("select private.switch_layout(false)");
+      expect(await routeState()).toEqual({ kind: "heat", waypoints: [[4, 4]] });
+      expect(
+        (await q("select plot_id from public.companies where id='A1'")).rows,
+      ).toEqual([{ plot_id: 1 }]);
+      await db.exec("select private.switch_layout(true)");
+      expect(await routeState()).toEqual({
+        kind: "high_heat",
+        waypoints: [[0, 1]],
+      });
+      expect(
+        (await q("select plot_id from public.companies where id='C2'")).rows,
+      ).toEqual([{ plot_id: 115 }]);
+      expect(await agreements()).toEqual(before);
+    });
   },
 );

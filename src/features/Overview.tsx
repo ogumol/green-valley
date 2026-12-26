@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { MapPanel } from "../map/MapPanel";
 import { usePark } from "../data/store";
-import { metres } from "../map/geometry";
+import { routeLength } from "../map/geometry";
 import { Heading } from "./ui";
 import { networks } from "../data/model";
 export function Overview() {
@@ -43,7 +43,7 @@ export function Overview() {
   ] as const;
   const lengths = state.routes
     .filter((r) => r.status === "Proposed" || r.status === "Under negotiation")
-    .map((r) => metres(state, r));
+    .map((r) => routeLength(state, r));
   return (
     <>
       <Heading
@@ -144,7 +144,7 @@ export function Overview() {
                   ? "Unknown"
                   : lengths
                       .reduce<number>((s, n) => s + (n ?? 0), 0)
-                      .toFixed(0) + " m",
+                      .toFixed(0) + " map units",
               ],
             ].map(([k, v]) => (
               <div key={k}>

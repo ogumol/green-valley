@@ -40,7 +40,9 @@ export function Companies({ mine = false }: { mine?: boolean }) {
               <p>{c.activity}</p>
               <small>
                 <MapPin size={13} />
-                {c.plot_id ? "Plot " + c.plot_id : "Location unassigned"}
+                {c.plot_id
+                  ? "Plot L" + (c.plot_id - 100)
+                  : "Location unassigned"}
               </small>
             </Link>
           ))}
@@ -72,11 +74,7 @@ export function Companies({ mine = false }: { mine?: boolean }) {
           )}
           <h2>Company profile</h2>
           <p>{c.description || c.activity}</p>
-          <p>
-            {plot
-              ? "Plot (" + plot.row_no + ", " + plot.col_no + ")"
-              : "Location unassigned"}
-          </p>
+          <p>{plot ? "Plot L" + (plot.id - 100) : "Location unassigned"}</p>
           <h3>Resources</h3>
           {posts.map((p) => (
             <p key={p.id}>
@@ -95,7 +93,7 @@ export function Companies({ mine = false }: { mine?: boolean }) {
         </section>
         <section className="panel pad">
           <h2>Company connections</h2>
-          <svg width="100%" viewBox={"0 0 " + bounds(state.plots).join(" ")}>
+          <svg width="100%" viewBox={"0 0 " + bounds().join(" ")}>
             <Scene
               state={state}
               layers={initialLayers}

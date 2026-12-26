@@ -4,14 +4,23 @@ import { Download } from "lucide-react";
 import { usePark } from "../data/store";
 import { Scene, initialLayers, visibleRoutes, type Layers } from "../map/Scene";
 import { LayerControls } from "../map/MapPanel";
-import { bounds, center, routePoints } from "../map/geometry";
-import { networks } from "../data/model";
+import { bounds, routePoints } from "../map/geometry";
+import { networks, type Kind } from "../data/model";
+import { siteFor } from "../map/park";
 import { Heading, Field } from "./ui";
 export function ExportCenter() {
   const { state, sample } = usePark(),
     [params] = useSearchParams();
-  const [company, setCompany] = useState(params.get("company") ?? ""),
-    [direction, setDirection] = useState("Both"),
+  const [company, setCompany] = useState(
+      state.companies.some((c) => c.id === params.get("company"))
+        ? params.get("company")!
+        : "",
+    ),
+    [direction, setDirection] = useState(
+      ["Inputs", "Outputs"].includes(params.get("direction") ?? "")
+        ? params.get("direction")!
+        : "Both",
+    ),
     [context, setContext] = useState(true),
     [layers, setLayers] = useState<Layers>(() => {
       try {
@@ -19,6 +28,9 @@ export function ExportCenter() {
         if (
           v &&
           Array.isArray(v.kinds) &&
+          v.kinds.every(
+            (k: unknown) => typeof k === "string" && Object.hasOwn(networks, k),
+          ) &&
           Object.keys(initialLayers).every(
             (k) => k === "kinds" || typeof v[k] === "boolean",
           )
@@ -39,7 +51,7 @@ export function ExportCenter() {
     ),
     [error, setError] = useState("");
   const ref = useRef<SVGSVGElement>(null);
-  const [w, h] = bounds(state.plots),
+  const [w, h] = bounds(),
     filter = { company, direction, context };
   let vb = [0, 0, w, h];
   if (area === "Visible area") {
@@ -52,7 +64,9 @@ export function ExportCenter() {
     )
       vb = parsed;
   }
-  const routes = visibleRoutes(state, layers, filter);
+  const routes = visibleRoutes(state, layers, filter).filter(
+    (r) => routePoints(state, r).length > 0,
+  );
   if (area === "Company connections" && company) {
     const ids = new Set([
       company,
@@ -63,7 +77,13 @@ export function ExportCenter() {
         .filter((p) =>
           state.companies.some((c) => ids.has(c.id) && c.plot_id === p.id),
         )
-        .map(center),
+        .flatMap((p) => {
+          const a = siteFor(p.id)!;
+          return [
+            [a.x, a.y],
+            [a.x + a.w, a.y + a.h],
+          ];
+        }),
       ...routes.flatMap((r) => routePoints(state, r)),
     ];
     if (points.length) {
@@ -80,9 +100,26 @@ export function ExportCenter() {
   const legendKinds = Object.entries(networks).filter(([k]) =>
     layers.kinds.some((item) => item === k),
   );
-  const footer = legend ? 25 + Math.ceil(legendKinds.length / 3) * 17 : 0,
+  const quantities = amounts
+    ? routes.flatMap((r) =>
+        state.exchanges
+          .filter((e) =>
+            state.route_links.some(
+              (k) => k.route_id === r.id && k.exchange_id === e.id,
+            ),
+          )
+          .map((e) => [
+            r.supplier + " → " + r.receiver,
+            networks[r.kind][0],
+            e.resource,
+            (e.quantity ?? "?") + " " + e.unit,
+            e.status,
+          ]),
+      )
+    : [];
+  const footer = legend ? 88 + Math.ceil(legendKinds.length / 3) * 17 : 0,
     top = title ? 38 : 12,
-    total = h + top + footer + 24;
+    total = h + top + footer + 24 + quantities.length * 19;
   async function save(png: boolean) {
     try {
       setError("");
@@ -124,9 +161,13 @@ export function ExportCenter() {
           "green-valley-" +
           (company
             ? company + "-" + direction.toLowerCase()
-            : !layers.proposed
-              ? "confirmed-exchanges"
-              : "full-map") +
+            : layers.kinds.length === 1
+              ? layers.kinds[0] + "-network"
+              : !layers.kinds.length
+                ? "siting"
+                : !layers.proposed
+                  ? "confirmed-exchanges"
+                  : "full-map") +
           (png ? ".png" : ".svg");
         a.click();
       } finally {
@@ -145,10 +186,46 @@ export function ExportCenter() {
       <div className="two">
         <section className="panel pad form">
           <h2>Export settings</h2>
+          <Field label="Export scope">
+            <select
+              value=""
+              onChange={(e) => {
+                const k = e.target.value;
+                setCompany("");
+                setDirection("Both");
+                setArea("Full park");
+                setLayers(
+                  k === "all"
+                    ? initialLayers
+                    : k === "rules"
+                      ? { ...initialLayers, kinds: [] }
+                      : k
+                        ? { ...initialLayers, kinds: [k as Kind] }
+                        : initialLayers,
+                );
+              }}
+            >
+              <option value="" disabled>
+                Choose preset
+              </option>
+              <option value="all">Full park</option>
+              <option value="rules">
+                Siting recommendations and violations
+              </option>
+              {Object.entries(networks).map(([k, [n]]) => (
+                <option key={k} value={k}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </Field>
           <Field label="Company">
             <select
               value={company}
-              onChange={(e) => setCompany(e.target.value)}
+              onChange={(e) => {
+                setCompany(e.target.value);
+                if (!e.target.value) setArea("Full park");
+              }}
             >
               <option value="">Entire park</option>
               {state.companies.map((c) => (
@@ -237,24 +314,51 @@ export function ExportCenter() {
                 filter={filter}
                 layers={layers}
                 transparent={true}
-                amounts={amounts}
               />
             </svg>
             <text x="12" y={top + h + 15} fontSize="11" fill="#40594e">
               {sample ? "Sample park · " : ""}
-              {state.settings[0]?.plot_metres
-                ? state.settings[0].plot_metres + " m per parcel"
-                : "Hypothetical scale"}{" "}
-              · Thin lines: proposals · Bold lines: confirmed
+              Not to scale · Thin lines: proposals · Bold lines: confirmed
             </text>
             {legend && (
               <g transform={`translate(12,${top + h + 34})`}>
+                <g
+                  transform={
+                    "translate(0," +
+                    (Math.ceil(legendKinds.length / 3) * 17 + 8) +
+                    ")"
+                  }
+                  fontSize="13"
+                  fill="#204332"
+                >
+                  <text>
+                    S &lt; 1.5 ha · M 1.5 to &lt; 3 ha · L ≥ 3 ha · Arrow shows
+                    flow direction
+                  </text>
+                  {layers.recommendations && (
+                    <text y="19">
+                      Low ground · Prefer C2 | Village edge · Avoid C2, B2, A4 |
+                      Substation · Prefer C3
+                    </text>
+                  )}
+                  {layers.violations && (
+                    <text y="38" fill="#a22823">
+                      Red outline · Siting exception, justification required ·
+                      No automatic cost
+                    </text>
+                  )}
+                </g>
                 {legendKinds.map(([k, [n, c]], i) => (
                   <g
                     key={k}
-                    transform={`translate(${(i % 3) * 193},${Math.floor(i / 3) * 17})`}
+                    transform={`translate(${(i % 3) * 290},${Math.floor(i / 3) * 17})`}
                   >
-                    <path d="M0 -3h20" stroke={c} strokeWidth="3" />
+                    <path
+                      d="M0 -3h20"
+                      stroke={c}
+                      strokeWidth="3"
+                      strokeDasharray={k === "solid" ? "5 3" : undefined}
+                    />
                     <text x="26" fontSize="11" fill="#304d40">
                       {n}
                     </text>
@@ -262,6 +366,31 @@ export function ExportCenter() {
                 ))}
               </g>
             )}
+            {quantities.map((cells, i) => (
+              <g
+                key={i}
+                transform={
+                  "translate(12," + (top + h + footer + 34 + 19 * i) + ")"
+                }
+                fill="#204332"
+                fontSize="12"
+              >
+                {cells.map((t, j) => (
+                  <text
+                    key={j}
+                    x={[0, 95, 285, 565, 730][j]}
+                    textLength={
+                      t.length > [12, 24, 36, 21, 19][j]
+                        ? [86, 180, 270, 152, 145][j]
+                        : undefined
+                    }
+                    lengthAdjust="spacingAndGlyphs"
+                  >
+                    {t}
+                  </text>
+                ))}
+              </g>
+            ))}
           </svg>
           <div className="actions">
             <button className="primary" onClick={() => void save(true)}>

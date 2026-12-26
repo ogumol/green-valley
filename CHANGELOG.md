@@ -1,4 +1,10 @@
 # Changelog
+
+## 2.0.0-rc.1 (local candidate)
+- Added the 17-plot official SVG layout, siting warnings and private justification history.
+- Routed networks through service corridors and added company focus, category filters and report exports.
+- Staged a reversible layout switch. Production remains unchanged.
+
 ## 0.8.1
 - Verified closed-registration first access with two synthetic companies and an isolated email catcher. Added company-scoped team and history, catalog administration, location release and route capacity checks.
 

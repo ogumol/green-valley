@@ -1,3 +1,13 @@
+# Estado local
+
+El candidato 2.0.0-rc.1 está en feature/v2-industrial-park-map. Producción permanece en v0.8.1. No hubo push, etiqueta, migración remota ni correo. Se desconoce la ocupación real. La compilación local, lint y TypeScript pasan. Vite avisa sobre directivas use client de React Router. Pasan 28 pruebas Vitest (6 PostgreSQL PGlite) y 5 escenarios Playwright Chromium. Se revisaron capturas de escritorio, tableta y móvil y descargas PNG y SVG. La lectura de textos pequeños en móvil requiere zoom.
+
+En PostgreSQL 17.12 temporal, dos sesiones autenticadas compitieron por L10. Se comprobó el bloqueo con pg_blocking_pids, la violación 23505 y un único ganador. El servidor de prueba se detuvo. Faltan el stack completo de Supabase con Docker, CI y aceptación por equipos reales. Consulta [activación](MIGRATION_V2.md).
+
+---
+
+## Archivo histórico de v0.8.1
+
 # Estado del proyecto al traspaso
 
 Base funcional [v0.8.1](https://github.com/ogumol/green-valley/tree/v0.8.1), commit 250c9c2. Antes de documentar, main coincidía con origin/main, sin cambios pendientes ni stash. Las ramas de trabajo anteriores están integradas. Esta entrega solo actualiza documentación.

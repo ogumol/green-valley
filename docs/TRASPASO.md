@@ -1,3 +1,11 @@
+# Retomar el candidato v2
+
+Partir del HEAD local de feature/v2-industrial-park-map. Revisar git status y docs/DELEGACIONES.md antes de continuar. La auditoría y las fases 1 a 7 de preparación local están registradas. El mapa y las pruebas ya están integrados. No volver a aplicar el parche provisional de Fase 1. Siguiente paso pendiente, ejecutar la integración de Auth, REST, Realtime y Mailpit en un entorno desechable con Docker según .github/workflows/auth-integration.yml. No usar credenciales reales. Revisar docs/MIGRATION_V2.md. Cualquier activación, publicación o traslado de datos reales requiere autorización explícita.
+
+---
+
+## Archivo histórico de v0.8.1
+
 # Continuar Green Valley en el Mac mini M4
 
 Green Valley es un parque académico de simbiosis industrial. Equipos universitarios representan empresas, negocian recursos y documentan infraestructuras conceptuales. La interfaz es inglesa. El código y estas instrucciones viajan por GitHub. El estado compartido vive en Supabase.
