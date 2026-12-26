@@ -72,7 +72,7 @@ export function SignIn() {
       <b className="eyebrow">GREEN VALLEY</b>
       <Heading
         title="Sign in"
-        sub="Use your institutional email to access your company workspace."
+        sub="Use your enrolled email to access Green Valley."
       />
       <form
         className="form"
@@ -93,7 +93,7 @@ export function SignIn() {
           }
         }}
       >
-        <Field label="Institutional email">
+        <Field label="Enrolled email">
           <input
             type="email"
             autoComplete="email"

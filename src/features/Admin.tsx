@@ -1,3 +1,4 @@
+import { GlobalAdmins } from "./GlobalAdmins";
 import { ParkOperations } from "./ParkOperations";
 import { useEffect, useState, useCallback } from "react";
 import { usePark } from "../data/store";
@@ -91,6 +92,7 @@ export function Admin() {
         title="Administration"
         sub="Manage park membership, configuration and moderation."
       />
+      <GlobalAdmins refresh={read} />
       <section className="panel pad">
         <h2>Students & memberships</h2>
         <Field label="Search by email">

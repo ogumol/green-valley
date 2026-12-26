@@ -467,6 +467,14 @@ const importRow = {
 const invoke = (rows) =>
   bob.client.functions.invoke("students", { body: { rows, replace: false } });
 assert.ok((await invoke([importRow])).error);
+const globalRow = {
+  email: "park-admin@example.invalid",
+  display_name: "Synthetic administrator",
+  role: "park_admin",
+};
+const globals = (mode, rows = [globalRow]) =>
+  bob.client.functions.invoke("global-admins", { body: { mode, rows } });
+assert.equal((await globals("commit")).error.context.status, 403);
 sql(
   "update private.members set role='park_admin' where user_id='" + bob.id + "'",
 );
@@ -483,6 +491,21 @@ if (initial.error)
     `Local roster import failed (HTTP ${initial.error.context?.status}): ${await initial.error.context?.text()}`,
   );
 assert.deepEqual(initial.data.results, Array(4).fill("saved"));
+const existing = { ...globalRow, email: roster[0].email };
+assert.deepEqual(
+  (await globals("preview", [existing, globalRow])).data.results,
+  ["Existing · skipped", "New"],
+);
+assert.ok(
+  (await globals("commit", [{ ...globalRow, role: "company_admin" }])).error,
+);
+assert.deepEqual(
+  (await globals("commit", [existing, globalRow])).data.results,
+  ["Existing · skipped", "Created"],
+);
+assert.deepEqual((await globals("commit")).data.results, [
+  "Existing · skipped",
+]);
 const repeated = await invoke(roster);
 assert.equal(repeated.error, null);
 assert.deepEqual(repeated.data.results, Array(4).fill("unchanged"));
@@ -493,6 +516,20 @@ assert.equal(
   (await fetch(mail + "/messages").then((r) => r.json())).total,
   beforeCount,
 );
+const imported = browser();
+assert.equal(
+  (
+    await imported.auth.verifyOtp({
+      token_hash: await tokenFor(globalRow.email),
+      type: "email",
+    })
+  ).error,
+  null,
+);
+assert.deepEqual((await imported.rpc("my_membership")).data, [
+  { company_id: null, role: "park_admin" },
+]);
+await imported.auth.signOut();
 await bob.client.auth.signOut();
 assert.equal((await bob.client.auth.getSession()).data.session, null);
 console.log(

@@ -29,3 +29,6 @@ enabled = true
 port = 54324
 [functions.students]
 verify_jwt = false
+
+[functions.global-admins]
+verify_jwt = false

@@ -16,3 +16,7 @@ El plano oficial sustituye las dimensiones uniformes. El área es un dato y la d
 - **Análisis.** Separar unidades, recursos, compromisos y entregas observadas. Excluir entregas internas del total del parque. Evitar completar mediciones desconocidas mediante estimaciones implícitas.
 
 Más detalle en [arquitectura](adr/001-architecture.md) y [base de datos](database.md).
+
+## Altas globales
+
+Solo cuentas nuevas mediante función independiente y disparador de Auth con metadatos de aplicación. Se evitan promociones implícitas y se conserva la asignación empresarial. [Controles y reversión](GLOBAL_ADMINS.md).

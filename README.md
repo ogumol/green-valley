@@ -13,3 +13,7 @@ Run `pnpm check` for lint, unit, component and PostgreSQL integration checks. Ru
 Empieza por [Traspaso](docs/TRASPASO.md). Consulta el [estado verificado](docs/ESTADO.md), las [decisiones técnicas](docs/DECISIONES.md), la [hoja de ruta](docs/HOJA_DE_RUTA.md) y los [requisitos del mapa](docs/MAPA.md).
 
 La instalación local por defecto usa datos ficticios. El parque compartido es público para consulta. Para editar, el administrador debe dar de alta a cada participante. En **Sign in**, solicita el enlace, ábrelo y pulsa **Continue to Green Valley**. Los administradores pueden importar el CSV privado en **Administration**, revisar la vista previa y confirmar los cambios. La importación no envía invitaciones. Consulta [operaciones](docs/operations.md) para gestionar empresas, roles y bajas.
+
+## Global administrators
+
+In Administration → Global administrators, preview a [synthetic CSV](examples/global-admins.csv), review new and skipped addresses, then confirm. Only active park administrators can import. No invitations are sent. See [deployment and recovery](docs/GLOBAL_ADMINS.md).

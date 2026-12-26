@@ -25,3 +25,7 @@ Base funcional [v0.8.1](https://github.com/ogumol/green-valley/tree/v0.8.1), com
 - El trazado supone corredores libres y reparte rutas en siete desplazamientos. Puede haber solapes al compartir corredor. Falta validar redes densas y ramificadas. La longitud se calcula sobre puntos dibujados, incluido el desplazamiento visual. Verificar su independencia del orden de las rutas.
 - La disponibilidad se protege por publicación. Publicar dos veces el mismo flujo físico puede duplicar la oferta. Los datos incompletos generan balances desconocidos. Las redes son propuestas académicas.
 - Pendientes una sesión piloto con varios equipos reales y la revisión de exportaciones complejas. Las pruebas sintéticas no cubren todos los casos visuales. Revisar cuotas de correo y políticas de privacidad antes de incorporar la clase. En la configuración inicial se observaron 30 correos/hora en Supabase y 100/día en Resend. No se contrataron planes de pago.
+
+## Importación global
+
+Rama feature/global-admin-import. Validación local aprobada (41 Vitest y 5 Playwright). Pendiente de integración con Auth y correo capturado en CI antes de publicar. Sin cambios en producción. Véase [guía](GLOBAL_ADMINS.md).

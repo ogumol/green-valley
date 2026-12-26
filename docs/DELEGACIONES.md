@@ -68,3 +68,7 @@ Documentación delegada revisada. Corregidos motivos ambientales, cálculo de in
 114b75abd32546fdb7991a576009cc53 · completed · 36.284 · 9337 · 719 · abbbdc9b43318a7a5d228d38aef869813a9bb351fe06c070e8416f1fa4c1088b · docs/SITING_RULES.md
 
 de7b20e1d50d488d9c1ead5d7beaedf7 · completed · 43.669 · 9816 · 1181 · 6e352a3a4b0461ab25ca77f5e27bee3a8894877bc7a79bcbd867aae2254884bb · docs/INFRASTRUCTURE_ROUTING.md
+
+## Importador global
+
+Qwen Code generó tres pruebas de CSV (fixture ajustada en revisión) y el exportador de resultados. Dos entregas revisadas e integradas, 43,514 y 31,437 segundos. Tokens de entrada y salida 9382/701 y 9019/541. Integridad y limpieza verificadas. Las tres pruebas se ejecutaron y aprobaron en el Mac.

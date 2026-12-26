@@ -14,7 +14,7 @@ async function actor(id: string) {
 }
 beforeAll(async () => {
   await db.exec(
-    "create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key,email text);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;create publication supabase_realtime;",
+    "create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key,email text,raw_app_meta_data jsonb);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;create publication supabase_realtime;",
   );
   for (const f of readdirSync("supabase/migrations").sort())
     await db.exec(readFileSync("supabase/migrations/" + f, "utf8"));
@@ -241,6 +241,59 @@ describe.sequential(
         (await q("select plot_id from public.companies where id='C2'")).rows,
       ).toEqual([{ plot_id: 115 }]);
       expect(await agreements()).toEqual(before);
+    });
+    it("protects the directory and atomically grants only newly enrolled global accounts", async () => {
+      const email = "new@example.invalid",
+        id = "00000000-0000-0000-0000-000000000099";
+      const check = () =>
+        q(
+          "select public.admin_import_check(array['FICTIONAL1@example.invalid',$1],true) as flags",
+          [email],
+        );
+      await db.exec("reset role;set role anon");
+      await expect(check()).rejects.toThrow();
+      await actor(a);
+      await expect(check()).rejects.toThrow();
+      await actor(admin);
+      expect((await check()).rows).toEqual([{ flags: [true, false] }]);
+      await q("select public.allow_enrollment($1)", [email]);
+      await db.exec("reset role");
+      const insert = (actor: string, role: string) =>
+        q(
+          "insert into auth.users(id,email,raw_app_meta_data) values($1,$2,$3)",
+          [
+            id,
+            email,
+            JSON.stringify({
+              green_valley_admin_import: {
+                actor,
+                role,
+                email,
+                name: "Example",
+              },
+            }),
+          ],
+        );
+      await expect(insert(a, "park_admin")).rejects.toThrow();
+      await expect(insert(admin, "company_admin")).rejects.toThrow();
+      await insert(admin, "park_admin");
+      expect(
+        (
+          await q(
+            "select actor from private.audit where action='global admin created' and subject=$1",
+            [id],
+          )
+        ).rows,
+      ).toEqual([{ actor: admin }]);
+      await actor(id);
+      expect((await q("select * from public.my_membership()")).rows).toEqual([
+        { company_id: null, role: "park_admin" },
+      ]);
+      expect((await check()).rows).toEqual([{ flags: [true, true] }]);
+      await actor(a);
+      expect((await q("select * from public.my_membership()")).rows).toEqual([
+        { company_id: "A1", role: "company_admin" },
+      ]);
     });
   },
 );
